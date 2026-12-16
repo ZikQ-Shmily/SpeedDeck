@@ -101,7 +101,24 @@ sha256_file() {
 }
 
 curl_fetch() {
-  curl -fsSL --connect-timeout 12 --retry 2 --retry-delay 1 "$@"
+  local attempt rc=1
+  for attempt in 1 2 3; do
+    if [[ "$attempt" -le 2 ]]; then
+      if curl -4 -fsSL --connect-timeout 10 --speed-limit 1024 --speed-time 15 --max-time 60 "$@"; then
+        return 0
+      else
+        rc=$?
+      fi
+    else
+      if curl -fsSL --connect-timeout 10 --speed-limit 1024 --speed-time 15 --max-time 60 "$@"; then
+        return 0
+      else
+        rc=$?
+      fi
+    fi
+    sleep 1
+  done
+  return "$rc"
 }
 
 resolve_version() {

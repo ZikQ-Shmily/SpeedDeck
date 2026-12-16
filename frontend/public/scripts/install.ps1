@@ -63,12 +63,15 @@ function Download-ReleaseAsset {
     param([string]$Tag, [string]$Filename, [string]$OutFile)
     $ghUrl = "https://github.com/$Repo/releases/download/$Tag/$Filename"
     if ($BaseUrl) {
-        try {
-            Invoke-WebRequest -Uri "$BaseUrl/dl/$Tag/$Filename" -OutFile $OutFile -UseBasicParsing -TimeoutSec 60
-            return
-        } catch {
-            Write-Warning "从分发站点下载 $Filename 失败，回退至 GitHub Releases..."
+        for ($i = 1; $i -le 3; $i++) {
+            try {
+                Invoke-WebRequest -Uri "$BaseUrl/dl/$Tag/$Filename" -OutFile $OutFile -UseBasicParsing -TimeoutSec 45
+                return
+            } catch {
+                if ($i -lt 3) { Start-Sleep -Seconds 1 }
+            }
         }
+        Write-Warning "从分发站点下载 $Filename 失败，回退至 GitHub Releases..."
     }
     Invoke-WebRequest -Uri $ghUrl -OutFile $OutFile -UseBasicParsing -TimeoutSec 60
 }
