@@ -29,9 +29,40 @@ $InstallDir = if ($env:SPEEDDECK_INSTALL_DIR) { $env:SPEEDDECK_INSTALL_DIR } els
 $BinPath = Join-Path $InstallDir "speeddeck.exe"
 $VersionFile = Join-Path $InstallDir ".version"
 
+function Add-ToUserPath {
+    param([string]$Dir)
+    $currentUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    $entries = @()
+    if ($currentUserPath) {
+        $entries = $currentUserPath.Split(";") | Where-Object { $_ -and $_.Trim() -ne "" }
+    }
+    $exists = $entries | Where-Object { $_.TrimEnd("\") -ieq $Dir.TrimEnd("\") }
+    if (-not $exists) {
+        $newUserPath = (@($entries) + @($Dir)) -join ";"
+        [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+    }
+    $sessionEntries = ($env:Path -split ";") | Where-Object { $_ -and $_.Trim() -ne "" }
+    $inSession = $sessionEntries | Where-Object { $_.TrimEnd("\") -ieq $Dir.TrimEnd("\") }
+    if (-not $inSession) {
+        $env:Path = "$Dir;$env:Path"
+    }
+    Write-Host "[SpeedDeck] 已自动将 $Dir 加入用户 PATH，现在可直接运行 speeddeck"
+}
+
+function Remove-FromUserPath {
+    param([string]$Dir)
+    $currentUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if (-not $currentUserPath) { return }
+    $entries = $currentUserPath.Split(";") | Where-Object {
+        $_ -and $_.Trim() -ne "" -and ($_.TrimEnd("\") -ine $Dir.TrimEnd("\"))
+    }
+    [Environment]::SetEnvironmentVariable("Path", ($entries -join ";"), "User")
+}
+
 if ($Uninstall) {
     if (Test-Path $BinPath) { Remove-Item -Force $BinPath }
     if (Test-Path $VersionFile) { Remove-Item -Force $VersionFile }
+    Remove-FromUserPath -Dir $InstallDir
     Write-Host "[SpeedDeck] 已卸载 SpeedDeck CLI ($BinPath)"
     exit 0
 }
@@ -137,10 +168,10 @@ function Install-SpeedDeckCli {
 
 if (-not (Test-Path $BinPath) -or $Update -or $InstallOnly) {
     Install-SpeedDeckCli
+    Add-ToUserPath -Dir $InstallDir
 }
 
 if ($InstallOnly -or $Update) {
-    Write-Host "[SpeedDeck] 安装完成！可将 $InstallDir 加入用户 PATH 环境变量。"
     exit 0
 }
 

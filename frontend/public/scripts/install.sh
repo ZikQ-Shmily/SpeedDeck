@@ -60,7 +60,20 @@ die() {
   exit 1
 }
 
+LINK_PATHS=(
+  "/usr/local/bin/speeddeck"
+  "$HOME/.local/bin/speeddeck"
+)
+
 if [[ "$ACTION" == "uninstall" ]]; then
+  for lp in "${LINK_PATHS[@]}"; do
+    if [[ -L "$lp" ]]; then
+      target="$(readlink "$lp" 2>/dev/null || true)"
+      if [[ "$target" == "$BIN_PATH" ]]; then
+        rm -f "$lp" 2>/dev/null || true
+      fi
+    fi
+  done
   rm -f "$BIN_PATH" "$VERSION_FILE"
   if [[ -d "$INSTALL_DIR" ]]; then
     rmdir "$INSTALL_DIR" 2>/dev/null || true
@@ -204,6 +217,74 @@ download_and_verify() {
   log "已缓存至: $BIN_PATH"
 }
 
+ensure_in_path() {
+  if [[ "${SPEEDDECK_NO_PATH:-0}" == "1" ]]; then
+    return 0
+  fi
+
+  # 1. If $INSTALL_DIR is already in PATH, nothing extra needed
+  case ":${PATH:-}:" in
+    *":${INSTALL_DIR}:"*)
+      log "命令 speeddeck 已就绪，现在可直接执行 speeddeck"
+      return 0
+      ;;
+  esac
+
+  # 2. Prefer creating a symlink in a writable directory already in PATH (takes effect immediately, no reload!)
+  local candidate_dir
+  for candidate_dir in "/usr/local/bin" "$HOME/.local/bin"; do
+    case ":${PATH:-}:" in
+      *":${candidate_dir}:"*)
+        if [[ -d "$candidate_dir" && -w "$candidate_dir" ]]; then
+          if ln -sf "$BIN_PATH" "${candidate_dir}/speeddeck" 2>/dev/null; then
+            log "已自动链接至 ${candidate_dir}/speeddeck，现在可直接执行 speeddeck"
+            return 0
+          fi
+        fi
+        ;;
+    esac
+  done
+
+  # For root on minimal Linux where /usr/local/bin might not exist yet
+  if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    if mkdir -p /usr/local/bin 2>/dev/null && ln -sf "$BIN_PATH" /usr/local/bin/speeddeck 2>/dev/null; then
+      log "已自动链接至 /usr/local/bin/speeddeck，现在可直接执行 speeddeck"
+      return 0
+    fi
+  fi
+
+  # 3. Fallback: idempotently append INSTALL_DIR to user shell profile(s)
+  local shell_name rc_files=() rc updated=""
+  shell_name="$(basename "${SHELL:-}")"
+  case "$shell_name" in
+    zsh) rc_files=("$HOME/.zshrc") ;;
+    bash) rc_files=("$HOME/.bashrc" "$HOME/.profile") ;;
+    *) rc_files=("$HOME/.profile" "$HOME/.bashrc") ;;
+  esac
+
+  local path_line="export PATH=\"${INSTALL_DIR}:\$PATH\""
+  for rc in "${rc_files[@]}"; do
+    if [[ -f "$rc" ]] && grep -Fq "$INSTALL_DIR" "$rc" 2>/dev/null; then
+      updated="$rc"
+      break
+    fi
+    if [[ -w "$rc" || ( ! -e "$rc" && -w "$(dirname "$rc")" ) ]]; then
+      {
+        printf '\n# SpeedDeck CLI\n'
+        printf '%s\n' "$path_line"
+      } >> "$rc"
+      updated="$rc"
+      break
+    fi
+  done
+
+  if [[ -n "$updated" ]]; then
+    log "已自动将 ${INSTALL_DIR} 写入 ${updated}；请执行: source ${updated}（或重开终端）后直接运行 speeddeck"
+  else
+    log "完成！可将 ${INSTALL_DIR} 加入 PATH 后直接执行 speeddeck"
+  fi
+}
+
 NEED_DOWNLOAD=0
 if [[ ! -x "$BIN_PATH" || "$ACTION" == "update" || "$ACTION" == "install" ]]; then
   NEED_DOWNLOAD=1
@@ -211,10 +292,12 @@ fi
 
 if [[ "$NEED_DOWNLOAD" -eq 1 ]]; then
   download_and_verify
+  ensure_in_path
+elif ! command -v speeddeck >/dev/null 2>&1; then
+  ensure_in_path
 fi
 
 if [[ "$ACTION" == "install" || "$ACTION" == "update" ]]; then
-  log "完成！可将 ${INSTALL_DIR} 加入 PATH 后直接执行 speeddeck"
   exit 0
 fi
 
