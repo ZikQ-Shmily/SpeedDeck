@@ -29,7 +29,7 @@ export function isTauriRuntime(): boolean {
 const OFFICIAL_NODE_URL =
   'https://raw.githubusercontent.com/ZikQ-Shmily/speedtaier-ios/main/serverlist_decrypted.json';
 const REPO_URL = 'https://github.com/ZikQ-Shmily/SpeedDeck';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 
 const STATIC_SYSTEM_INFO: SystemInfo = {
   app_name: 'SpeedDeck',

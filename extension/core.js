@@ -145,14 +145,52 @@ export function normalizeCity(raw) {
     .trim();
 }
 
-export function normalizeIsp(raw) {
-  if (!raw) return '';
-  const s = String(raw).toLowerCase();
+const ASN_ISP_MAP = {
+  4134: '电信',
+  4809: '电信',
+  4811: '电信',
+  4812: '电信',
+  4813: '电信',
+  4816: '电信',
+  4835: '电信',
+  17638: '电信',
+  134774: '电信',
+  4837: '联通',
+  9929: '联通',
+  4808: '联通',
+  17621: '联通',
+  17622: '联通',
+  17623: '联通',
+  17633: '联通',
+  17816: '联通',
+  9808: '移动',
+  9394: '移动',
+  24400: '移动',
+  24547: '移动',
+  56040: '移动',
+  56041: '移动',
+  56042: '移动',
+  56044: '移动',
+  56046: '移动',
+  56047: '移动',
+  56048: '移动',
+  7641: '广电网',
+  139743: '广电网',
+  4538: '教育网',
+  24355: '教育网',
+};
+
+export function normalizeIsp(raw, asn = null) {
+  const s = String(raw || '').toLowerCase();
   if (
     s.includes('电信') ||
     s.includes('telecom') ||
     s.includes('chinanet') ||
-    s.includes('ctcc')
+    s.includes('ctcc') ||
+    s.includes('chinatelecom') ||
+    s.includes('as4134') ||
+    s.includes('as4809') ||
+    s.includes('as4812')
   ) {
     return '电信';
   }
@@ -161,9 +199,12 @@ export function normalizeIsp(raw) {
     s.includes('网通') ||
     s.includes('unicom') ||
     s.includes('china169') ||
+    s.includes('chinaunicom') ||
     s.includes('cnc') ||
     s.includes('cucc') ||
-    s.includes('cuii')
+    s.includes('cuii') ||
+    s.includes('as4837') ||
+    s.includes('as9929')
   ) {
     return '联通';
   }
@@ -172,13 +213,22 @@ export function normalizeIsp(raw) {
     s.includes('mobile') ||
     s.includes('cmcc') ||
     s.includes('cmnet') ||
+    s.includes('chinamobile') ||
     s.includes('铁通') ||
-    s.includes('tietong')
+    s.includes('tietong') ||
+    s.includes('as9808') ||
+    s.includes('as5604')
   ) {
     return '移动';
   }
   if (s.includes('广电') || s.includes('broadcast') || s.includes('cbn')) return '广电网';
-  if (s.includes('教育') || s.includes('cernet') || s.includes('education')) return '教育网';
+  if (s.includes('教育') || s.includes('cernet') || s.includes('education') || s.includes('as4538')) {
+    return '教育网';
+  }
+  const numAsn = Number(asn);
+  if (Number.isInteger(numAsn) && ASN_ISP_MAP[numAsn]) {
+    return ASN_ISP_MAP[numAsn];
+  }
   return '';
 }
 
@@ -261,20 +311,23 @@ export async function autoSelectBestNode({ nodes, geo, signal = null, fetchFn = 
     };
   }
 
-  // Prefer same-province/same-ISP node when latency is within 15ms of fastest overall
+  // Strongly prefer same-ISP / same-province / same-city node within fastest + 80ms
   const prov = normalizeProvince(geo?.province || '');
+  const city = normalizeCity(geo?.city || '');
   const isp = normalizeIsp(geo?.isp || '');
   const fastestMs = reachable[0].probe.latency_ms;
   reachable.sort((a, b) => {
     const score = (item) => {
+      if (item.probe.latency_ms > fastestMs + 80) {
+        return item.probe.latency_ms + 80;
+      }
       let bonus = 0;
-      if (prov && item.node.province === prov) bonus -= 8;
-      if (isp && item.node.isp === isp) bonus -= 10;
+      if (isp && item.node.isp === isp) bonus -= 25;
+      if (prov && item.node.province === prov) bonus -= 10;
+      if (city && item.node.city === city) bonus -= 6;
       return item.probe.latency_ms + bonus;
     };
-    const sa = itemWithin(a, fastestMs) ? score(a) : a.probe.latency_ms + 50;
-    const sb = itemWithin(b, fastestMs) ? score(b) : b.probe.latency_ms + 50;
-    return sa - sb;
+    return score(a) - score(b);
   });
 
   const winner = reachable[0];
@@ -285,10 +338,6 @@ export async function autoSelectBestNode({ nodes, geo, signal = null, fetchFn = 
     candidates: reachable.map((x) => x.node).slice(0, 12),
     probes: probes.map((x) => x.probe),
   };
-}
-
-function itemWithin(item, fastestMs) {
-  return item.probe.latency_ms <= fastestMs + 40;
 }
 
 export class SlidingWindowRate {
@@ -517,12 +566,14 @@ export async function detectUserGeo(fetchFn = fetch) {
     if (resp.ok) {
       const data = await resp.json();
       if (data && (data.status === 'success' || data.query)) {
+        const combined = [data.isp, data.org, data.as].filter(Boolean).join(' ');
+        const rawIsp = data.isp || data.org || '';
         return {
           ip: data.query || '',
           province: normalizeProvince(data.regionName || ''),
           city: normalizeCity(data.city || ''),
-          isp: normalizeIsp(data.isp || data.org || ''),
-          raw_isp: data.isp || data.org || '',
+          isp: normalizeIsp(combined),
+          raw_isp: rawIsp,
           source: 'ip-api',
         };
       }
@@ -531,7 +582,7 @@ export async function detectUserGeo(fetchFn = fetch) {
     // try next fallback
   }
 
-  // 4. ipwho.is (HTTPS international fallback)
+  // 4. ipwho.is (HTTPS international fallback — combines isp + org + domain + ASN)
   try {
     const resp = await fetchWithTimeout(
       'https://ipwho.is/?lang=zh-CN',
@@ -543,12 +594,14 @@ export async function detectUserGeo(fetchFn = fetch) {
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.success) {
-        const rawIsp = data.connection?.isp || data.connection?.org || '';
+        const conn = data.connection || {};
+        const combined = [conn.isp, conn.org, conn.domain].filter(Boolean).join(' ');
+        const rawIsp = conn.org || conn.isp || '';
         return {
           ip: data.ip || '',
           province: normalizeProvince(data.region || ''),
           city: normalizeCity(data.city || ''),
-          isp: normalizeIsp(rawIsp),
+          isp: normalizeIsp(combined, conn.asn),
           raw_isp: rawIsp,
           source: 'ipwho.is',
         };

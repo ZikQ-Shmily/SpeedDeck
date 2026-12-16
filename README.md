@@ -83,18 +83,18 @@ $ speeddeck --province 广东 --city 广州 --isp 联通 --duration 4 --warmup 1
 
 ---
 
-## 一、桌面客户端下载（v1.0.0）
+## 一、桌面客户端下载（v1.0.1）
 
-前往 [GitHub Releases](https://github.com/ZikQ-Shmily/SpeedDeck/releases/tag/v1.0.0) 或直接下载对应平台安装包：
+前往 [GitHub Releases](https://github.com/ZikQ-Shmily/SpeedDeck/releases/tag/v1.0.1) 或直接下载对应平台安装包：
 
 | 平台 | 架构 / 形态 | 下载链接 |
 |---|---|---|
-| **Windows** | x64 安装版（NSIS） | [SpeedDeck_1.0.0_windows_x64_setup.exe](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/SpeedDeck_1.0.0_windows_x64_setup.exe) |
-| **Windows** | x64 便携版（免安装） | [SpeedDeck_1.0.0_windows_x64_portable.exe](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/SpeedDeck_1.0.0_windows_x64_portable.exe) |
-| **macOS** | Apple Silicon（ARM64 DMG） | [SpeedDeck_1.0.0_macos_arm64.dmg](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/SpeedDeck_1.0.0_macos_arm64.dmg) |
-| **macOS** | Intel（x64 DMG） | [SpeedDeck_1.0.0_macos_x64.dmg](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/SpeedDeck_1.0.0_macos_x64.dmg) |
-| **Chrome / Edge 插件** | 网页直连扩展（40 KB） | [SpeedDeck_1.0.0_chrome_edge_extension.zip](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/SpeedDeck_1.0.0_chrome_edge_extension.zip) |
-| **完整性校验** | SHA256 校验清单 | [SHA256SUMS.txt](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/SHA256SUMS.txt) |
+| **Windows** | x64 安装版（NSIS） | [SpeedDeck_1.0.1_windows_x64_setup.exe](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/SpeedDeck_1.0.1_windows_x64_setup.exe) |
+| **Windows** | x64 便携版（免安装） | [SpeedDeck_1.0.1_windows_x64_portable.exe](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/SpeedDeck_1.0.1_windows_x64_portable.exe) |
+| **macOS** | Apple Silicon（ARM64 DMG） | [SpeedDeck_1.0.1_macos_arm64.dmg](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/SpeedDeck_1.0.1_macos_arm64.dmg) |
+| **macOS** | Intel（x64 DMG） | [SpeedDeck_1.0.1_macos_x64.dmg](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/SpeedDeck_1.0.1_macos_x64.dmg) |
+| **Chrome / Edge 插件** | 网页直连扩展（40 KB） | [SpeedDeck_1.0.1_chrome_edge_extension.zip](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/SpeedDeck_1.0.1_chrome_edge_extension.zip) |
+| **完整性校验** | SHA256 校验清单 | [SHA256SUMS.txt](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/SHA256SUMS.txt) |
 
 > **macOS 签名与公证说明**：当前正式版未使用 Apple Developer 付费证书公证，采用标准 ad-hoc 签名打包。首次打开若提示“无法验证开发者”或“已损坏”，请前往「系统设置 → 隐私与安全性」点击“仍要打开”，或在终端执行：
 > ```bash
@@ -159,11 +159,11 @@ irm https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install
 
 | 平台与架构 | 下载链接 |
 |---|---|
-| Windows amd64 | [speeddeck_1.0.0_windows_amd64.zip](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/speeddeck_1.0.0_windows_amd64.zip) |
-| Linux amd64 | [speeddeck_1.0.0_linux_amd64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/speeddeck_1.0.0_linux_amd64.tar.gz) |
-| Linux arm64 | [speeddeck_1.0.0_linux_arm64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/speeddeck_1.0.0_linux_arm64.tar.gz) |
-| macOS Apple Silicon (arm64) | [speeddeck_1.0.0_darwin_arm64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/speeddeck_1.0.0_darwin_arm64.tar.gz) |
-| macOS Intel (amd64) | [speeddeck_1.0.0_darwin_amd64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.0/speeddeck_1.0.0_darwin_amd64.tar.gz) |
+| Windows amd64 | [speeddeck_1.0.1_windows_amd64.zip](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/speeddeck_1.0.1_windows_amd64.zip) |
+| Linux amd64 | [speeddeck_1.0.1_linux_amd64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/speeddeck_1.0.1_linux_amd64.tar.gz) |
+| Linux arm64 | [speeddeck_1.0.1_linux_arm64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/speeddeck_1.0.1_linux_arm64.tar.gz) |
+| macOS Apple Silicon (arm64) | [speeddeck_1.0.1_darwin_arm64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/speeddeck_1.0.1_darwin_arm64.tar.gz) |
+| macOS Intel (amd64) | [speeddeck_1.0.1_darwin_amd64.tar.gz](https://github.com/ZikQ-Shmily/SpeedDeck/releases/download/v1.0.1/speeddeck_1.0.1_darwin_amd64.tar.gz) |
 
 ### CLI 参数说明
 

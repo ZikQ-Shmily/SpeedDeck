@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SpeedDeck 测速台 · 浏览器直连插件",
   "short_name": "SpeedDeck Direct",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "由浏览器直接连接 SpeedDeck 官方测速节点并自动优选节点，测速流量 0 经过公网 Web 服务器。",
   "icons": {
     "16": "icons/icon16.png",

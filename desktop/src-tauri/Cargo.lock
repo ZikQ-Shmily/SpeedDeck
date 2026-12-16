@@ -3124,7 +3124,7 @@ dependencies = [
 
 [[package]]
 name = "speeddeck-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "hex",
@@ -3143,7 +3143,7 @@ dependencies = [
 
 [[package]]
 name = "speeddeck-desktop"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "reqwest 0.12.28",
@@ -3159,7 +3159,7 @@ dependencies = [
 
 [[package]]
 name = "speeddeck-storage"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "argon2",
  "chrono",

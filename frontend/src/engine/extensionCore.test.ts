@@ -48,6 +48,12 @@ describe('SpeedDeck Direct Extension Core', () => {
     expect(normalizeIsp('China Telecom CHINANET')).toBe('电信');
     expect(normalizeIsp('China Mobile CMNET')).toBe('移动');
     expect(normalizeIsp('CERNET')).toBe('教育网');
+    expect(
+      normalizeIsp('No.31,Jin-rong Street CHINANET jiangsu province network chinatelecom.cn', 4134)
+    ).toBe('电信');
+    expect(normalizeIsp('No.31,Jin-rong Street', 4134)).toBe('电信');
+    expect(normalizeIsp('Unknown', 4837)).toBe('联通');
+    expect(normalizeIsp('Unknown', 9808)).toBe('移动');
   });
 
   it('ranks same-city/same-ISP :65499 candidates first with cross-province fallback', () => {

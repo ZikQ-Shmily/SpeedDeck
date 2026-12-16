@@ -34,7 +34,7 @@ async function checkUpdate() {
       <img src="/logo.svg" alt="SpeedDeck Logo" class="hero-logo" />
       <div class="hero-meta">
         <div class="badges">
-          <span class="badge badge-info mono">v{{ appStore.systemInfo?.version ?? '1.0.0' }}</span>
+          <span class="badge badge-info mono">v{{ appStore.systemInfo?.version ?? '1.0.1' }}</span>
           <span class="badge">MIT License</span>
           <span class="badge">
             {{ appStore.systemInfo?.runtime_mode === 'desktop' ? '桌面客户端 (Tauri 2)' : 'Cloudflare Pages 纯静态网页版 (浏览器直连)' }}

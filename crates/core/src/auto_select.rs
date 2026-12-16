@@ -101,12 +101,34 @@ pub fn normalize_city(raw: &str) -> String {
     s
 }
 
+pub fn normalize_isp_with_asn(raw: &str, asn: Option<u32>) -> String {
+    let by_name = normalize_isp(raw);
+    if !by_name.is_empty() {
+        return by_name;
+    }
+    if let Some(num) = asn {
+        return match num {
+            4134 | 4809 | 4811 | 4812 | 4813 | 4816 | 4835 | 17638 | 134774 => "电信".into(),
+            4837 | 9929 | 4808 | 17621 | 17622 | 17623 | 17633 | 17816 => "联通".into(),
+            9808 | 9394 | 24400 | 24547 | 56040..=56048 => "移动".into(),
+            7641 | 139743 => "广电网".into(),
+            4538 | 24355 => "教育网".into(),
+            _ => String::new(),
+        };
+    }
+    String::new()
+}
+
 pub fn normalize_isp(raw: &str) -> String {
     let low = raw.to_ascii_lowercase();
     if low.contains("电信")
         || low.contains("telecom")
         || low.contains("chinanet")
         || low.contains("ctcc")
+        || low.contains("chinatelecom")
+        || low.contains("as4134")
+        || low.contains("as4809")
+        || low.contains("as4812")
     {
         return "电信".into();
     }
@@ -114,9 +136,12 @@ pub fn normalize_isp(raw: &str) -> String {
         || low.contains("网通")
         || low.contains("unicom")
         || low.contains("china169")
+        || low.contains("chinaunicom")
         || low.contains("cnc")
         || low.contains("cucc")
         || low.contains("cuii")
+        || low.contains("as4837")
+        || low.contains("as9929")
     {
         return "联通".into();
     }
@@ -124,15 +149,22 @@ pub fn normalize_isp(raw: &str) -> String {
         || low.contains("mobile")
         || low.contains("cmcc")
         || low.contains("cmnet")
+        || low.contains("chinamobile")
         || low.contains("铁通")
         || low.contains("tietong")
+        || low.contains("as9808")
+        || low.contains("as5604")
     {
         return "移动".into();
     }
     if low.contains("广电") || low.contains("broadcast") || low.contains("cbn") {
         return "广电网".into();
     }
-    if low.contains("教育") || low.contains("cernet") || low.contains("education") {
+    if low.contains("教育")
+        || low.contains("cernet")
+        || low.contains("education")
+        || low.contains("as4538")
+    {
         return "教育网".into();
     }
     String::new()
@@ -222,87 +254,7 @@ pub async fn detect_user_geo() -> UserGeoInfo {
         }
     }
 
-    // 1. ip-api.com (fast CN province/city/ISP)
-    #[derive(Deserialize)]
-    struct IpApiResp {
-        #[serde(default)]
-        status: String,
-        #[serde(default, rename = "regionName")]
-        region_name: String,
-        #[serde(default)]
-        city: String,
-        #[serde(default)]
-        isp: String,
-        #[serde(default)]
-        org: String,
-        #[serde(default)]
-        query: String,
-    }
-    if let Ok(resp) = client
-        .get("http://ip-api.com/json/?lang=zh-CN")
-        .send()
-        .await
-    {
-        if resp.status().is_success() {
-            if let Ok(d) = resp.json::<IpApiResp>().await {
-                if d.status == "success" || !d.query.is_empty() {
-                    let raw_isp = if !d.isp.is_empty() { d.isp } else { d.org };
-                    return UserGeoInfo {
-                        ip: d.query,
-                        province: normalize_province(&d.region_name),
-                        city: normalize_city(&d.city),
-                        isp: normalize_isp(&raw_isp),
-                        raw_isp,
-                        source: "ip-api".into(),
-                    };
-                }
-            }
-        }
-    }
-
-    // 2. ipwho.is (HTTPS fallback)
-    #[derive(Deserialize)]
-    struct IpWhoConn {
-        #[serde(default)]
-        isp: String,
-        #[serde(default)]
-        org: String,
-    }
-    #[derive(Deserialize)]
-    struct IpWhoResp {
-        #[serde(default)]
-        success: bool,
-        #[serde(default)]
-        ip: String,
-        #[serde(default)]
-        region: String,
-        #[serde(default)]
-        city: String,
-        #[serde(default)]
-        connection: Option<IpWhoConn>,
-    }
-    if let Ok(resp) = client.get("https://ipwho.is/?lang=zh-CN").send().await {
-        if resp.status().is_success() {
-            if let Ok(d) = resp.json::<IpWhoResp>().await {
-                if d.success {
-                    let raw_isp = d
-                        .connection
-                        .map(|c| if !c.isp.is_empty() { c.isp } else { c.org })
-                        .unwrap_or_default();
-                    return UserGeoInfo {
-                        ip: d.ip,
-                        province: normalize_province(&d.region),
-                        city: normalize_city(&d.city),
-                        isp: normalize_isp(&raw_isp),
-                        raw_isp,
-                        source: "ipwho.is".into(),
-                    };
-                }
-            }
-        }
-    }
-
-    // 3. cip.cc plain text fallback
+    // 1. cip.cc plain text fallback (CN domestic)
     if let Ok(resp) = client
         .get("https://cip.cc/")
         .header("User-Agent", "curl/8.0")
@@ -335,6 +287,105 @@ pub async fn detect_user_geo() -> UserGeoInfo {
                 }
                 if !info.ip.is_empty() || !info.province.is_empty() {
                     return info;
+                }
+            }
+        }
+    }
+
+    // 2. ip-api.com (combines isp + org + as so ISP identity is never lost)
+    #[derive(Deserialize)]
+    struct IpApiResp {
+        #[serde(default)]
+        status: String,
+        #[serde(default, rename = "regionName")]
+        region_name: String,
+        #[serde(default)]
+        city: String,
+        #[serde(default)]
+        isp: String,
+        #[serde(default)]
+        org: String,
+        #[serde(default, rename = "as")]
+        as_info: String,
+        #[serde(default)]
+        query: String,
+    }
+    if let Ok(resp) = client
+        .get("http://ip-api.com/json/?lang=zh-CN")
+        .send()
+        .await
+    {
+        if resp.status().is_success() {
+            if let Ok(d) = resp.json::<IpApiResp>().await {
+                if d.status == "success" || !d.query.is_empty() {
+                    let combined = [d.isp.as_str(), d.org.as_str(), d.as_info.as_str()]
+                        .into_iter()
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    let raw_isp = if !d.isp.is_empty() { d.isp } else { d.org };
+                    return UserGeoInfo {
+                        ip: d.query,
+                        province: normalize_province(&d.region_name),
+                        city: normalize_city(&d.city),
+                        isp: normalize_isp(&combined),
+                        raw_isp,
+                        source: "ip-api".into(),
+                    };
+                }
+            }
+        }
+    }
+
+    // 3. ipwho.is (HTTPS fallback — combines isp + org + domain + ASN)
+    #[derive(Deserialize)]
+    struct IpWhoConn {
+        #[serde(default)]
+        asn: Option<u32>,
+        #[serde(default)]
+        isp: String,
+        #[serde(default)]
+        org: String,
+        #[serde(default)]
+        domain: String,
+    }
+    #[derive(Deserialize)]
+    struct IpWhoResp {
+        #[serde(default)]
+        success: bool,
+        #[serde(default)]
+        ip: String,
+        #[serde(default)]
+        region: String,
+        #[serde(default)]
+        city: String,
+        #[serde(default)]
+        connection: Option<IpWhoConn>,
+    }
+    if let Ok(resp) = client.get("https://ipwho.is/?lang=zh-CN").send().await {
+        if resp.status().is_success() {
+            if let Ok(d) = resp.json::<IpWhoResp>().await {
+                if d.success {
+                    let (raw_isp, combined, asn) = match d.connection {
+                        Some(c) => {
+                            let combined = [c.isp.as_str(), c.org.as_str(), c.domain.as_str()]
+                                .into_iter()
+                                .filter(|s| !s.is_empty())
+                                .collect::<Vec<_>>()
+                                .join(" ");
+                            let raw = if !c.org.is_empty() { c.org } else { c.isp };
+                            (raw, combined, c.asn)
+                        }
+                        None => (String::new(), String::new(), None),
+                    };
+                    return UserGeoInfo {
+                        ip: d.ip,
+                        province: normalize_province(&d.region),
+                        city: normalize_city(&d.city),
+                        isp: normalize_isp_with_asn(&combined, asn),
+                        raw_isp,
+                        source: "ipwho.is".into(),
+                    };
                 }
             }
         }
@@ -492,19 +543,23 @@ pub async fn auto_select_best_node(
     reachable.sort_by(|a, b| a.1.total_cmp(&b.1));
     let fastest = reachable[0].1;
     let prov = normalize_province(&geo.province);
+    let city = normalize_city(&geo.city);
     let isp = normalize_isp(&geo.isp);
 
     reachable.sort_by(|a, b| {
         let score = |(n, ms): &(Node, f64)| -> f64 {
-            if *ms > fastest + 40.0 {
-                return *ms + 50.0;
+            if *ms > fastest + 80.0 {
+                return *ms + 80.0;
             }
             let mut bonus = 0.0;
-            if !prov.is_empty() && n.province == prov {
-                bonus -= 8.0;
-            }
             if !isp.is_empty() && n.isp == isp {
+                bonus -= 25.0;
+            }
+            if !prov.is_empty() && n.province == prov {
                 bonus -= 10.0;
+            }
+            if !city.is_empty() && n.city == city {
+                bonus -= 6.0;
             }
             *ms + bonus
         };
@@ -538,6 +593,19 @@ mod tests {
         );
         assert_eq!(normalize_isp("China Telecom CHINANET"), "电信");
         assert_eq!(normalize_isp("China Mobile CMNET"), "移动");
+        assert_eq!(
+            normalize_isp_with_asn(
+                "No.31,Jin-rong Street CHINANET jiangsu province network chinatelecom.cn",
+                Some(4134)
+            ),
+            "电信"
+        );
+        assert_eq!(
+            normalize_isp_with_asn("No.31,Jin-rong Street", Some(4134)),
+            "电信"
+        );
+        assert_eq!(normalize_isp_with_asn("Unknown", Some(4837)), "联通");
+        assert_eq!(normalize_isp_with_asn("Unknown", Some(9808)), "移动");
     }
 
     #[test]

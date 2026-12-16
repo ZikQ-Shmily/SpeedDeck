@@ -58,7 +58,7 @@ onBeforeUnmount(() => {
         <img src="/favicon.svg" alt="SpeedDeck" class="brand-icon" />
         <div>
           <div class="brand-title">SpeedDeck</div>
-          <div class="brand-sub">测速台 v{{ appStore.systemInfo?.version ?? '1.0.0' }}</div>
+          <div class="brand-sub">测速台 v{{ appStore.systemInfo?.version ?? '1.0.1' }}</div>
         </div>
       </div>
 
@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
       <!-- Browser Direct Zero-Relay Banner in Web Mode -->
       <div v-if="appStore.systemInfo?.runtime_mode === 'web'" class="executor-banner">
         <span v-if="appStore.extensionReady">
-          <strong>浏览器直连模式</strong>（插件 v{{ appStore.extensionVersion ?? '1.0.0' }}）· 测速流量 100% 由浏览器直连官方节点，<strong>0 流量经过服务器</strong>
+          <strong>浏览器直连模式</strong>（插件 v{{ appStore.extensionVersion ?? '1.0.1' }}）· 测速流量 100% 由浏览器直连官方节点，<strong>0 流量经过服务器</strong>
           <template v-if="appStore.userGeo?.province || appStore.userGeo?.isp">
             · 识别网络：<code class="mono">{{ [appStore.userGeo.province, appStore.userGeo.city, appStore.userGeo.isp].filter(Boolean).join(' ') }}</code>
           </template>
