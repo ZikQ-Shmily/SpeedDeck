@@ -978,6 +978,11 @@ export async function runDirectSpeedTest({
               const url = `http://${hp}/speed/File(1G).dl?r=${Math.floor(Date.now() / 1000)}_${workerIdx}_${seq++}&key=${encodeURIComponent(sessionKey)}`;
               const resp = await fetchFn(url, { signal: phaseAbort.signal, cache: 'no-store' });
               if (!resp.ok || !resp.body) {
+                if (resp.status === 403) {
+                  throw new Error(
+                    '下载返回 HTTP 403：系统 HTTP 代理（即使在分流模式）剥离了 Connection 头导致官方节点拒绝；请改用 TUN 模式、临时关闭系统代理，或使用 SpeedDeck 桌面客户端 / CLI'
+                  );
+                }
                 throw new Error(`下载返回 HTTP ${resp.status}`);
               }
               const reader = resp.body.getReader();

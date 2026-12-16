@@ -18,6 +18,16 @@
           "operation": "remove"
         },
         {
+          "header": "Accept",
+          "operation": "set",
+          "value": "*/*"
+        },
+        {
+          "header": "Connection",
+          "operation": "set",
+          "value": "close"
+        },
+        {
           "header": "User-Agent",
           "operation": "set",
           "value": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.4896.60 Safari/537.36"
