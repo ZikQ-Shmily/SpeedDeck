@@ -176,14 +176,20 @@ download_asset() {
   curl_fetch "$gh_url" -o "$dest" || die "下载失败: ${gh_url}"
 }
 
+TMP_DIR=""
+cleanup_tmp() {
+  if [[ -n "${TMP_DIR:-}" && -d "$TMP_DIR" ]]; then
+    rm -rf "$TMP_DIR"
+  fi
+}
+trap cleanup_tmp EXIT
+
 download_and_verify() {
   detect_platform
   resolve_version
   local ver_num="${RELEASE_TAG#v}"
   local asset="speeddeck_${ver_num}_${OS_NAME}_${ARCH_NAME}.tar.gz"
-  local tmp_dir
-  tmp_dir="$(mktemp -d)"
-  trap 'rm -rf "$tmp_dir"' EXIT
+  TMP_DIR="$(mktemp -d)"
 
   if [[ -n "$BASE_URL" ]]; then
     log "检测到平台: ${OS_NAME}/${ARCH_NAME}，准备从 ${BASE_URL} 下载 ${RELEASE_TAG} (${asset})"
@@ -191,30 +197,32 @@ download_and_verify() {
     log "检测到平台: ${OS_NAME}/${ARCH_NAME}，准备下载 ${RELEASE_TAG} (${asset})"
   fi
 
-  download_asset "$asset" "${tmp_dir}/${asset}"
-  download_asset "SHA256SUMS.txt" "${tmp_dir}/SHA256SUMS.txt"
+  download_asset "$asset" "${TMP_DIR}/${asset}"
+  download_asset "SHA256SUMS.txt" "${TMP_DIR}/SHA256SUMS.txt"
 
   local expected actual
-  expected="$(grep -E "[[:space:]]\*?${asset}\$" "${tmp_dir}/SHA256SUMS.txt" | awk '{print $1}' | head -n 1)"
+  expected="$(grep -E "[[:space:]]\*?${asset}\$" "${TMP_DIR}/SHA256SUMS.txt" | awk '{print $1}' | head -n 1)"
   if [[ -z "$expected" ]]; then
     die "SHA256SUMS.txt 中未找到 ${asset} 的校验和，拒绝执行"
   fi
 
-  actual="$(sha256_file "${tmp_dir}/${asset}")"
+  actual="$(sha256_file "${TMP_DIR}/${asset}")"
   if [[ "$actual" != "$expected" ]]; then
     die "SHA256 校验失败！预期: ${expected}，实际: ${actual}"
   fi
   log "SHA256 完整性校验通过 (${actual:0:16}...)"
 
   mkdir -p "$INSTALL_DIR"
-  tar -xzf "${tmp_dir}/${asset}" -C "$tmp_dir"
-  if [[ ! -f "${tmp_dir}/speeddeck" ]]; then
+  tar -xzf "${TMP_DIR}/${asset}" -C "$TMP_DIR"
+  if [[ ! -f "${TMP_DIR}/speeddeck" ]]; then
     die "压缩包中未找到 speeddeck 可执行文件"
   fi
-  chmod +x "${tmp_dir}/speeddeck"
-  mv -f "${tmp_dir}/speeddeck" "$BIN_PATH"
+  chmod +x "${TMP_DIR}/speeddeck"
+  mv -f "${TMP_DIR}/speeddeck" "$BIN_PATH"
   printf '%s\n' "$RELEASE_TAG" > "$VERSION_FILE"
   log "已缓存至: $BIN_PATH"
+  cleanup_tmp
+  TMP_DIR=""
 }
 
 ensure_in_path() {
