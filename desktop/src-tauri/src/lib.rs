@@ -1,3 +1,5 @@
+mod updater;
+
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use speeddeck_core::{
@@ -8,8 +10,9 @@ use speeddeck_core::{
 use speeddeck_storage::{HistoryQuery, Storage};
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::{Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio_util::sync::CancellationToken;
+use updater::UpdateCheckResult;
 
 struct DesktopState {
     node_manager: Arc<NodeManager>,
@@ -38,15 +41,6 @@ struct NodesPayload {
 struct BatchStartOut {
     task_id: String,
     total: usize,
-}
-
-#[derive(Serialize)]
-struct UpdateCheckResult {
-    current_version: &'static str,
-    latest_version: Option<String>,
-    has_update: bool,
-    release_url: String,
-    message: String,
 }
 
 #[tauri::command]
@@ -268,53 +262,17 @@ fn save_settings(
 
 #[tauri::command]
 async fn check_update() -> Result<UpdateCheckResult, String> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let url = "https://api.github.com/repos/ZikQ-Shmily/SpeedDeck/releases/latest";
-    match client
-        .get(url)
-        .header("User-Agent", format!("SpeedDeck/{APP_VERSION}"))
-        .send()
-        .await
-    {
-        Ok(resp) if resp.status().is_success() => {
-            let val: serde_json::Value = resp.json().await.unwrap_or_default();
-            let tag = val
-                .get("tag_name")
-                .and_then(|v| v.as_str())
-                .map(ToString::to_string);
-            let release_url = val
-                .get("html_url")
-                .and_then(|v| v.as_str())
-                .unwrap_or("https://github.com/ZikQ-Shmily/SpeedDeck/releases")
-                .to_string();
-            let has_update = tag
-                .as_deref()
-                .map(|t| t.trim_start_matches('v') != APP_VERSION)
-                .unwrap_or(false);
-            let message = match &tag {
-                Some(t) if has_update => format!("发现新版本 {t}（当前 v{APP_VERSION}）"),
-                Some(t) => format!("当前已是最新版本 ({t})"),
-                None => format!("当前版本 v{APP_VERSION}"),
-            };
-            Ok(UpdateCheckResult {
-                current_version: APP_VERSION,
-                latest_version: tag,
-                has_update,
-                release_url,
-                message,
-            })
-        }
-        _ => Ok(UpdateCheckResult {
-            current_version: APP_VERSION,
-            latest_version: None,
-            has_update: false,
-            release_url: format!("{REPO_URL}/releases"),
-            message: format!("当前版本 v{APP_VERSION}（暂无法连接 GitHub Releases）"),
-        }),
-    }
+    updater::check_update_info().await
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle, tag: Option<String>) -> Result<(), String> {
+    updater::install_update_and_restart(app, tag).await
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    updater::open_external_url(&url)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -386,6 +344,8 @@ pub fn run() {
             get_settings,
             save_settings,
             check_update,
+            install_update,
+            open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SpeedDeck desktop application");

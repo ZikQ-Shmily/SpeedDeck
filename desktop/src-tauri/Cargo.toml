@@ -1,6 +1,6 @@
 [package]
 name = "speeddeck-desktop"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 license = "MIT"
 authors = ["ZikQ-Shmily"]
@@ -17,9 +17,11 @@ tauri-build = { version = "2", features = [] }
 speeddeck-core = { path = "../../crates/core" }
 speeddeck-storage = { path = "../../crates/storage" }
 chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+sha2 = "0.10"
 tauri = { version = "2", features = [] }
 tokio = { version = "1.43", features = ["full"] }
 tokio-util = { version = "0.7", features = ["rt"] }

@@ -243,5 +243,15 @@ export interface UpdateCheckResult {
   latest_version: string | null;
   has_update: boolean;
   release_url: string;
+  asset_name?: string | null;
+  can_auto_update?: boolean;
+  message: string;
+}
+
+export interface UpdateProgressEvent {
+  stage: 'preparing' | 'downloading' | 'verifying' | 'installing' | 'restarting';
+  pct: number;
+  downloaded_bytes: number;
+  total_bytes: number;
   message: string;
 }

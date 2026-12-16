@@ -1412,7 +1412,7 @@ dependencies = [
 
 [[package]]
 name = "speeddeck-cli"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "clap",
@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "speeddeck-core"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "hex",
@@ -1449,7 +1449,7 @@ dependencies = [
 
 [[package]]
 name = "speeddeck-storage"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "argon2",
  "chrono",

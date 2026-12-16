@@ -20,6 +20,7 @@ import type {
   SystemInfo,
   TaskSnapshot,
   UpdateCheckResult,
+  UpdateProgressEvent,
 } from './types';
 
 export function isTauriRuntime(): boolean {
@@ -29,7 +30,7 @@ export function isTauriRuntime(): boolean {
 const OFFICIAL_NODE_URL =
   'https://raw.githubusercontent.com/ZikQ-Shmily/speedtaier-ios/main/serverlist_decrypted.json';
 const REPO_URL = 'https://github.com/ZikQ-Shmily/SpeedDeck';
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 
 const STATIC_SYSTEM_INFO: SystemInfo = {
   app_name: 'SpeedDeck',
@@ -481,19 +482,57 @@ export const api = {
     if (isTauriRuntime()) {
       return tauriInvoke<UpdateCheckResult>('check_update');
     }
+    const compareSemver = (latest: string, current: string): boolean => {
+      const parse = (s: string) =>
+        s
+          .trim()
+          .replace(/^v/i, '')
+          .split('-')[0]
+          .split('.')
+          .map((n) => Number.parseInt(n, 10) || 0);
+      const a = parse(latest);
+      const b = parse(current);
+      for (let i = 0; i < 3; i++) {
+        if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+      }
+      return false;
+    };
+
     try {
-      const resp = await fetch('https://api.github.com/repos/ZikQ-Shmily/SpeedDeck/releases/latest');
-      if (resp.ok) {
-        const json = (await resp.json()) as { tag_name?: string; html_url?: string };
-        const tag = json.tag_name ?? null;
+      let tag: string | null = null;
+      let releaseUrl = `${REPO_URL}/releases`;
+      try {
+        const cfResp = await fetch('/dl/latest', { cache: 'no-store' });
+        if (cfResp.ok) {
+          const cfJson = (await cfResp.json()) as { tag_name?: string };
+          if (cfJson.tag_name) {
+            tag = cfJson.tag_name;
+            releaseUrl = `${REPO_URL}/releases/tag/${tag}`;
+          }
+        }
+      } catch {
+        // fallback to GitHub API
+      }
+
+      if (!tag) {
+        const resp = await fetch('https://api.github.com/repos/ZikQ-Shmily/SpeedDeck/releases/latest');
+        if (resp.ok) {
+          const json = (await resp.json()) as { tag_name?: string; html_url?: string };
+          tag = json.tag_name ?? null;
+          releaseUrl = json.html_url || `${REPO_URL}/releases`;
+        }
+      }
+
+      if (tag) {
         const currentTag = `v${APP_VERSION}`;
-        const hasUpdate = Boolean(tag && tag !== currentTag && tag !== APP_VERSION);
+        const hasUpdate = compareSemver(tag, APP_VERSION);
         return {
           current_version: APP_VERSION,
           latest_version: tag,
           has_update: hasUpdate,
-          release_url: json.html_url || `${REPO_URL}/releases`,
-          message: hasUpdate ? `发现新版本 ${tag}` : `当前已是最新版本 (${currentTag})`,
+          release_url: releaseUrl,
+          can_auto_update: false,
+          message: hasUpdate ? `发现新版本 ${tag}（当前 ${currentTag}）` : `当前已是最新版本 (${tag})`,
         };
       }
     } catch {
@@ -504,7 +543,39 @@ export const api = {
       latest_version: null,
       has_update: false,
       release_url: `${REPO_URL}/releases`,
+      can_auto_update: false,
       message: `当前版本 v${APP_VERSION}`,
+    };
+  },
+
+  async installUpdate(tag?: string | null): Promise<void> {
+    if (!isTauriRuntime()) {
+      throw new Error('仅桌面客户端支持应用内自动更新');
+    }
+    return tauriInvoke<void>('install_update', { tag: tag ?? null });
+  },
+
+  async openExternalUrl(url: string): Promise<void> {
+    if (isTauriRuntime()) {
+      await tauriInvoke<void>('open_external_url', { url });
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  },
+
+  subscribeUpdateProgress(onProgress: (ev: UpdateProgressEvent) => void): () => void {
+    if (!isTauriRuntime()) return () => {};
+    let closed = false;
+    let unlisten: (() => void) | null = null;
+    import('@tauri-apps/api/event').then(async ({ listen }) => {
+      if (closed) return;
+      unlisten = await listen<UpdateProgressEvent>('speeddeck-update-progress', (event) => {
+        onProgress(event.payload);
+      });
+    });
+    return () => {
+      closed = true;
+      unlisten?.();
     };
   },
 

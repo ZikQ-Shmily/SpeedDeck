@@ -58,7 +58,7 @@ onBeforeUnmount(() => {
         <img src="/favicon.svg" alt="SpeedDeck" class="brand-icon" />
         <div>
           <div class="brand-title">SpeedDeck</div>
-          <div class="brand-sub">测速台 v{{ appStore.systemInfo?.version ?? '1.0.1' }}</div>
+          <div class="brand-sub">测速台 v{{ appStore.systemInfo?.version ?? '1.0.2' }}</div>
         </div>
       </div>
 
@@ -79,6 +79,9 @@ onBeforeUnmount(() => {
           <span v-if="item.id === 'history' && appStore.history.length" class="nav-badge">
             {{ appStore.history.length }}
           </span>
+          <span v-if="item.id === 'about' && appStore.availableUpdate?.has_update" class="nav-badge nav-badge-update">
+            新版本
+          </span>
         </button>
       </nav>
 
@@ -95,7 +98,7 @@ onBeforeUnmount(() => {
           <div class="sidebar-direct-row">
             <span class="status-dot" :class="appStore.extensionReady ? 'ok' : 'warn'"></span>
             <span class="sidebar-direct-label">
-              {{ appStore.extensionReady ? `直连已就绪 v${appStore.extensionVersion ?? '1.0.1'}` : '未检测到插件' }}
+              {{ appStore.extensionReady ? `直连已就绪 v${appStore.extensionVersion ?? '1.0.2'}` : '未检测到插件' }}
             </span>
           </div>
           <div
@@ -207,6 +210,17 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.nav-badge-update {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #059669;
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .nav-badge-update {
+  color: #34d399;
 }
 
 @media (max-width: 900px) {

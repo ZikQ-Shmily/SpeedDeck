@@ -7,7 +7,7 @@ import {
   validateAndNormalizeNodes,
 } from './core.js';
 
-const EXT_VERSION = '1.0.1';
+const EXT_VERSION = '1.0.2';
 
 let catalogNodes = [];
 let allowById = new Map();

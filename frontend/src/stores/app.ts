@@ -18,6 +18,7 @@ import type {
   SpeedTestResult,
   SystemInfo,
   ThemeMode,
+  UpdateCheckResult,
   UserGeoInfo,
 } from '../api/types';
 
@@ -90,6 +91,7 @@ export const appStore = reactive({
 
   toasts: [] as ToastItem[],
   nextToastId: 1,
+  availableUpdate: null as UpdateCheckResult | null,
 });
 
 let unsubscribeEvents: (() => void) | null = null;
@@ -501,6 +503,15 @@ export async function loadAuthenticatedData(): Promise<void> {
       autoSelectTriggered = true;
       void runAutoSelectNode(false, true);
     }
+    // Non-blocking background update check for Desktop client
+    api
+      .checkUpdate()
+      .then((res) => {
+        if (res.has_update) {
+          appStore.availableUpdate = res;
+        }
+      })
+      .catch(() => {});
   } else {
     const ok = await probeExtension(450);
     appStore.extensionReady = ok;

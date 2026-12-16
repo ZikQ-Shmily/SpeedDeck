@@ -1,22 +1,81 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { api } from '../api/client';
-import type { UpdateCheckResult } from '../api/types';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { api, isTauriRuntime } from '../api/client';
+import type { UpdateCheckResult, UpdateProgressEvent } from '../api/types';
 import AppIcon from '../components/AppIcon.vue';
 import { appStore, notify } from '../stores/app';
 
 const checking = ref(false);
-const updateResult = ref<UpdateCheckResult | null>(null);
+const installing = ref(false);
+const updateResult = ref<UpdateCheckResult | null>(appStore.availableUpdate);
+const updateProgress = ref<UpdateProgressEvent | null>(null);
+const updateError = ref<string | null>(null);
+let unsubProgress: (() => void) | null = null;
+
+const isDesktop = computed(() => isTauriRuntime());
+
+watch(
+  () => appStore.availableUpdate,
+  (val) => {
+    if (val && !updateResult.value) {
+      updateResult.value = val;
+    }
+  }
+);
+
+onMounted(() => {
+  unsubProgress = api.subscribeUpdateProgress((ev) => {
+    updateProgress.value = ev;
+  });
+});
+
+onBeforeUnmount(() => {
+  unsubProgress?.();
+  unsubProgress = null;
+});
 
 async function checkUpdate() {
   checking.value = true;
+  updateError.value = null;
   try {
-    updateResult.value = await api.checkUpdate();
-    notify(updateResult.value.message, updateResult.value.has_update ? 'info' : 'success');
+    const res = await api.checkUpdate();
+    updateResult.value = res;
+    appStore.availableUpdate = res.has_update ? res : null;
+    notify(res.message, res.has_update ? 'info' : 'success');
   } catch (e) {
     notify(e instanceof Error ? e.message : '检查更新失败', 'error');
   } finally {
     checking.value = false;
+  }
+}
+
+async function installNow() {
+  if (!updateResult.value?.latest_version || installing.value) return;
+  installing.value = true;
+  updateError.value = null;
+  updateProgress.value = {
+    stage: 'preparing',
+    pct: 2,
+    downloaded_bytes: 0,
+    total_bytes: 0,
+    message: `正在准备更新至 ${updateResult.value.latest_version}...`,
+  };
+  try {
+    await api.installUpdate(updateResult.value.latest_version);
+    notify('更新安装已就绪，正在自动重启 SpeedDeck...', 'success');
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e || '应用内更新失败');
+    updateError.value = msg;
+    notify(msg, 'error');
+    installing.value = false;
+  }
+}
+
+async function openExternal(url: string) {
+  try {
+    await api.openExternalUrl(url);
+  } catch (e) {
+    notify(e instanceof Error ? e.message : '无法打开外部链接', 'error');
   }
 }
 </script>
@@ -34,40 +93,78 @@ async function checkUpdate() {
       <img src="/logo.svg" alt="SpeedDeck Logo" class="hero-logo" />
       <div class="hero-meta">
         <div class="badges">
-          <span class="badge badge-info mono">v{{ appStore.systemInfo?.version ?? '1.0.1' }}</span>
+          <span class="badge badge-info mono">v{{ appStore.systemInfo?.version ?? '1.0.2' }}</span>
           <span class="badge">MIT License</span>
           <span class="badge">
-            {{ appStore.systemInfo?.runtime_mode === 'desktop' ? '桌面客户端 (Tauri 2)' : 'Cloudflare Pages 纯静态网页版 (浏览器直连)' }}
+            {{ isDesktop ? '桌面客户端 (Tauri 2)' : 'Cloudflare Pages 纯静态网页版 (浏览器直连)' }}
           </span>
         </div>
         <p class="desc">
           SpeedDeck（测速台）基于 Rust 统一测速核心构建，提供 Windows / macOS 桌面客户端、跨平台 CLI 命令行与 Cloudflare Pages 纯静态直连网页版，支持自动识别地区与运营商优选节点、全量节点并发延迟探测与精准双向测速。
         </p>
         <div class="hero-actions">
-          <button type="button" class="btn btn-primary" :disabled="checking" @click="checkUpdate">
+          <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="checking || installing"
+            @click="checkUpdate"
+          >
             <AppIcon name="refresh" :size="15" />
             {{ checking ? '正在检查...' : '检查更新' }}
           </button>
-          <a
+          <button
+            type="button"
             class="btn"
-            href="https://github.com/ZikQ-Shmily/SpeedDeck"
-            target="_blank"
-            rel="noopener noreferrer"
+            @click="openExternal('https://github.com/ZikQ-Shmily/SpeedDeck')"
           >
             <AppIcon name="external" :size="15" />
             GitHub 项目主页
-          </a>
+          </button>
         </div>
+
         <div v-if="updateResult" class="update-box">
-          <span>{{ updateResult.message }}</span>
-          <a
-            v-if="updateResult.has_update"
-            :href="updateResult.release_url"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            前往下载 {{ updateResult.latest_version }}
-          </a>
+          <div class="update-box-row">
+            <span class="update-msg">{{ updateResult.message }}</span>
+            <div class="update-box-actions">
+              <button
+                v-if="updateResult.has_update && isDesktop && updateResult.can_auto_update !== false"
+                type="button"
+                class="btn btn-primary btn-sm"
+                :disabled="installing"
+                @click="installNow"
+              >
+                <AppIcon name="download" :size="14" />
+                {{ installing ? '正在更新...' : `立即更新并重启 (${updateResult.latest_version})` }}
+              </button>
+              <button
+                v-if="updateResult.has_update"
+                type="button"
+                class="btn btn-sm"
+                :disabled="installing"
+                @click="openExternal(updateResult.release_url)"
+              >
+                <AppIcon name="external" :size="14" />
+                前往下载 {{ updateResult.latest_version }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="installing && updateProgress" class="update-progress">
+            <div class="update-progress-head">
+              <span>{{ updateProgress.message }}</span>
+              <span class="mono">{{ Math.round(updateProgress.pct) }}%</span>
+            </div>
+            <div class="update-bar-track">
+              <div
+                class="update-bar-fill"
+                :style="{ width: `${Math.min(100, Math.max(2, updateProgress.pct))}%` }"
+              ></div>
+            </div>
+          </div>
+
+          <div v-if="updateError" class="update-error">
+            {{ updateError }}
+          </div>
         </div>
       </div>
     </div>
@@ -141,25 +238,73 @@ async function checkUpdate() {
   gap: 10px;
 }
 
-.hero-actions a.btn {
-  text-decoration: none;
-}
-
 .update-box {
   margin-top: 12px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface-muted);
   border: 1px solid var(--border-subtle);
   display: flex;
-  gap: 12px;
-  align-items: center;
+  flex-direction: column;
+  gap: 10px;
   font-size: 13px;
 }
 
-.update-box a {
-  color: var(--accent-primary);
-  font-weight: 600;
+.update-box-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.update-msg {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.update-box-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-sm {
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.update-progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.update-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.update-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-download));
+  transition: width 0.2s ease-out;
+}
+
+.update-error {
+  font-size: 12.5px;
+  color: var(--accent-danger);
 }
 
 .info-grid {

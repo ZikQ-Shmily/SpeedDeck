@@ -23,7 +23,7 @@ let eventListener: ((ev: RealtimeEvent) => void) | null = null;
 function markReady(version: string) {
   const changed = !ready || extVersion !== version;
   ready = true;
-  extVersion = version || '1.0.1';
+  extVersion = version || '1.0.2';
   if (changed) {
     statusListener?.(true, extVersion);
   }
@@ -35,7 +35,7 @@ function handleWindowMessage(ev: MessageEvent) {
   if (!data || data.source !== 'speeddeck-ext') return;
 
   if (data.type === 'ready') {
-    markReady(typeof data.version === 'string' ? data.version : '1.0.1');
+    markReady(typeof data.version === 'string' ? data.version : '1.0.2');
     return;
   }
 

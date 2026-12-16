@@ -2,7 +2,7 @@
 // Activates ONLY on pages declaring <meta name="speeddeck-app" content="1">.
 
 (function initSpeedDeckBridge() {
-  const EXT_VERSION = '1.0.1';
+  const EXT_VERSION = '1.0.2';
   let activated = false;
   let port = null;
 
