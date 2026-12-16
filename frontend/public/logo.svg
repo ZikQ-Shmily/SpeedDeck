@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" fill="none">
+  <defs>
+    <linearGradient id="lBg" x1="12" y1="12" x2="148" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#091124"/>
+    </linearGradient>
+    <linearGradient id="lArc" x1="34" y1="98" x2="126" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="lText" x1="176" y1="40" x2="540" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="12" y="12" width="136" height="136" rx="34" fill="url(#lBg)" stroke="#38BDF8" stroke-opacity="0.25" stroke-width="2"/>
+  <path d="M 40 99 A 44 44 0 1 1 120 99" stroke="#1E293B" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 40 99 A 44 44 0 1 1 120 99" stroke="url(#lArc)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 76 83 L 109 56 L 84 89 Z" fill="#34D399"/>
+  <circle cx="80" cy="86" r="8" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+  <rect x="48" y="111" width="64" height="6" rx="3" fill="url(#lArc)"/>
+  <rect x="58" y="122" width="44" height="5" rx="2.5" fill="#38BDF8" fill-opacity="0.65"/>
+
+  <text x="176" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.5" fill="url(#lText)">SpeedDeck</text>
+  <text x="179" y="124" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="500" letter-spacing="1" fill="#64748B">测速台 · 开源跨平台网络测速工具</text>
+</svg>

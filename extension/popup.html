@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SpeedDeck 浏览器直连插件</title>
+    <style>
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+        background: #0f172a;
+        color: #f1f5f9;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .head img {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+      }
+      .title {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .sub {
+        font-size: 12px;
+        color: #94a3b8;
+      }
+      .card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: #cbd5e1;
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.16);
+        color: #34d399;
+        font-weight: 600;
+        font-size: 11.5px;
+        margin-bottom: 8px;
+      }
+      .meta {
+        margin-top: 8px;
+        font-size: 11.5px;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <img src="icons/icon48.png" alt="SpeedDeck" />
+      <div>
+        <div class="title">SpeedDeck 直连插件</div>
+        <div class="sub">v1.0.0 · 浏览器直连官方节点</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="pill">● 已就绪 · 0 服务器流量</div>
+      <div>
+        打开任意部署的 SpeedDeck 网页即可自动接管测速，全部下载/上传/延迟流量由当前浏览器直连官方节点。
+      </div>
+      <div class="meta" id="stats">正在加载官方节点白名单...</div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

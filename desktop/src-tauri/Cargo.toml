@@ -1,0 +1,31 @@
+[package]
+name = "speeddeck-desktop"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+authors = ["ZikQ-Shmily"]
+description = "SpeedDeck cross-platform desktop client built with Tauri 2 and Rust."
+
+[lib]
+name = "speeddeck_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+speeddeck-core = { path = "../../crates/core" }
+speeddeck-storage = { path = "../../crates/storage" }
+chrono = { version = "0.4", features = ["serde"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri = { version = "2", features = [] }
+tokio = { version = "1.43", features = ["full"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

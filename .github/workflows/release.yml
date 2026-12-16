@@ -1,0 +1,289 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Prepare Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+  build-frontend:
+    name: Build Shared Frontend & Direct Extension
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: python3 scripts/pack_extension.py
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+      - name: Package browser direct extension release zip
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p release-ext
+          cp frontend/dist/extension/speeddeck-extension.zip "release-ext/SpeedDeck_${VER}_chrome_edge_extension.zip"
+          ls -lh release-ext/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-frontend-dist
+          path: frontend/dist
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-extension
+          path: release-ext/*
+          retention-days: 1
+
+  build-windows:
+    name: Build Windows Desktop (Setup + Portable) & CLI
+    needs: [prepare, build-frontend]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-frontend-dist
+          path: frontend/dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            desktop/src-tauri -> desktop/src-tauri/target
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build CLI (windows_amd64)
+        run: cargo build --release --bin speeddeck
+      - name: Build Desktop (NSIS setup + portable exe)
+        working-directory: desktop/src-tauri
+        run: cargo tauri build --bundles nsis
+      - name: Package Windows release artifacts
+        shell: pwsh
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path release-out | Out-Null
+
+          $nsis = Get-ChildItem -Path "desktop/src-tauri/target/release/bundle/nsis" -Filter "*-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { throw "NSIS setup executable not found" }
+          Copy-Item $nsis.FullName "release-out/SpeedDeck_${env:VER}_windows_x64_setup.exe"
+
+          $portable = "desktop/src-tauri/target/release/speeddeck-desktop.exe"
+          if (-not (Test-Path $portable)) { throw "Portable desktop executable not found at $portable" }
+          Copy-Item $portable "release-out/SpeedDeck_${env:VER}_windows_x64_portable.exe"
+
+          Compress-Archive -Path "target/release/speeddeck.exe" -DestinationPath "release-out/speeddeck_${env:VER}_windows_amd64.zip" -Force
+
+          Get-ChildItem release-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-windows
+          path: release-out/*
+          retention-days: 1
+
+  build-macos:
+    name: Build macOS Desktop (ARM64 + Intel DMG) & CLI
+    needs: [prepare, build-frontend]
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch_label: arm64
+            cli_arch: arm64
+            rust_target: aarch64-apple-darwin
+          - arch_label: x64
+            cli_arch: amd64
+            rust_target: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-frontend-dist
+          path: frontend/dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-${{ matrix.rust_target }}
+          workspaces: |
+            . -> target
+            desktop/src-tauri -> desktop/src-tauri/target
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build CLI (${{ matrix.rust_target }})
+        run: cargo build --release --target ${{ matrix.rust_target }} --bin speeddeck
+      - name: Build Desktop App Bundle (${{ matrix.rust_target }})
+        working-directory: desktop/src-tauri
+        run: cargo tauri build --target ${{ matrix.rust_target }} --bundles app
+      - name: Ad-hoc sign .app & create DMG and CLI archive
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+          TARGET: ${{ matrix.rust_target }}
+          ARCH_LABEL: ${{ matrix.arch_label }}
+          CLI_ARCH: ${{ matrix.cli_arch }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-out
+          APP_PATH="desktop/src-tauri/target/${TARGET}/release/bundle/macos/SpeedDeck.app"
+          test -d "$APP_PATH"
+
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+
+          DMG_STAGE="$(mktemp -d)"
+          cp -R "$APP_PATH" "$DMG_STAGE/SpeedDeck.app"
+          ln -s /Applications "$DMG_STAGE/Applications"
+          hdiutil create \
+            -volname "SpeedDeck ${VER}" \
+            -srcfolder "$DMG_STAGE" \
+            -ov -format UDZO \
+            "release-out/SpeedDeck_${VER}_macos_${ARCH_LABEL}.dmg"
+          rm -rf "$DMG_STAGE"
+
+          tar -czf "release-out/speeddeck_${VER}_darwin_${CLI_ARCH}.tar.gz" \
+            -C "target/${TARGET}/release" speeddeck
+
+          ls -lh release-out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-macos-${{ matrix.arch_label }}
+          path: release-out/*
+          retention-days: 1
+
+  build-linux-cli:
+    name: Build Linux CLI (${{ matrix.cli_arch }})
+    needs: [prepare]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            cli_arch: amd64
+            rust_target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            cli_arch: arm64
+            rust_target: aarch64-unknown-linux-gnu
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-${{ matrix.cli_arch }}
+      - name: Build CLI
+        run: cargo build --release --bin speeddeck
+      - name: Package CLI archive
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+          CLI_ARCH: ${{ matrix.cli_arch }}
+        run: |
+          mkdir -p release-out
+          tar -czf "release-out/speeddeck_${VER}_linux_${CLI_ARCH}.tar.gz" \
+            -C target/release speeddeck
+          ls -lh release-out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-linux-${{ matrix.cli_arch }}
+          path: release-out/*
+          retention-days: 1
+
+  publish-release:
+    name: Generate SHA256SUMS & Publish GitHub Release
+    needs: [prepare, build-frontend, build-windows, build-macos, build-linux-cli]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          pattern: artifacts-*
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt
+        working-directory: all-artifacts
+        run: |
+          ls -lh
+          sha256sum \
+            SpeedDeck_* \
+            speeddeck_* \
+            > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          cat <<EOF > release-notes.md
+          ## SpeedDeck (测速台) ${TAG}
+
+          开源、轻量、无广告、跨平台的网络测速工具，提供 **Windows / macOS 桌面客户端**、**跨平台 CLI 命令行** 与 **Cloudflare Pages 纯静态直连网页版**。
+
+          ### 核心特性
+          - **自动优选节点**：自动识别当前网络省份/城市/运营商，并发探测候选官方节点延迟并优选最低延迟节点（支持故障自动切换与手动覆盖）
+          - **动态官方节点库**：基于 \`ZikQ-Shmily/speedtaier-ios\`（含内置快照、ETag 条件更新、异常校验与回滚保护）
+          - **全量并发批量测延迟**：有限并发任务队列动态处理全部匹配节点，支持实时进度、延迟排序与随时取消
+          - **精准多线程测速**：真实单调时钟 1s 滑动窗口、独立预热期剔除与稳态结束采样
+          - **Cloudflare Pages 零服务器网页版**：纯静态托管 + 40 KB Chrome/Edge 直连扩展，测速流量 100% 由浏览器直连官方节点，0 服务器流量
+
+          ### 下载文件说明
+          - **Windows 桌面端**：\`SpeedDeck_${VER}_windows_x64_setup.exe\`（安装版）、\`SpeedDeck_${VER}_windows_x64_portable.exe\`（便携版）
+          - **macOS 桌面端**：\`SpeedDeck_${VER}_macos_arm64.dmg\`（Apple Silicon）、\`SpeedDeck_${VER}_macos_x64.dmg\`（Intel）
+          - **CLI 命令行**：支持 Windows amd64、macOS arm64/amd64、Linux amd64/arm64
+          - **Chrome / Edge 直连插件**：\`SpeedDeck_${VER}_chrome_edge_extension.zip\`（配合 Cloudflare Pages 纯静态网页版使用）
+          - **校验文件**：\`SHA256SUMS.txt\`
+
+          > **macOS 签名说明**：当前版本未使用付费 Apple Developer 证书公证，已采用 ad-hoc 签名完成打包。首次打开若系统提示“无法验证开发者”，请在「系统设置 → 隐私与安全性」中点击“仍要打开”，或在终端执行 \`xattr -dr com.apple.quarantine /Applications/SpeedDeck.app\`。
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" all-artifacts/SpeedDeck_* all-artifacts/speeddeck_* all-artifacts/SHA256SUMS.txt --clobber
+            gh release edit "${TAG}" --notes-file release-notes.md --title "SpeedDeck ${TAG}"
+          else
+            gh release create "${TAG}" all-artifacts/SpeedDeck_* all-artifacts/speeddeck_* all-artifacts/SHA256SUMS.txt \
+              --title "SpeedDeck ${TAG}" \
+              --notes-file release-notes.md
+          fi
