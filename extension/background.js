@@ -33,12 +33,22 @@ async function ensureCatalogLoaded() {
   if (catalogNodes.length > 0) return catalogNodes;
   if (!catalogReadyPromise) {
     catalogReadyPromise = (async () => {
-      const url = chrome.runtime.getURL('nodes_snapshot.json');
-      const resp = await fetch(url);
-      const raw = await resp.json();
-      const normalized = await validateAndNormalizeNodes(raw);
-      rebuildMaps(normalized);
-      return normalized;
+      try {
+        const url = chrome.runtime.getURL('nodes_snapshot.json');
+        const resp = await fetch(url);
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const raw = await resp.json();
+        const normalized = await validateAndNormalizeNodes(raw);
+        rebuildMaps(normalized);
+        return normalized;
+      } catch (err) {
+        catalogReadyPromise = null;
+        throw new Error(
+          `插件节点快照读取失败（请确认解压后的 speeddeck-extension 文件夹未被移动或删除，然后重新加载插件并刷新网页）：${err instanceof Error ? err.message : String(err)}`
+        );
+      }
     })();
   }
   return catalogReadyPromise;

@@ -761,7 +761,18 @@ export async function openDirectSession(node, config, signal, fetchFn = fetch) {
 
   const tryToken = async (tok) => {
     const url = `http://${hp}/speed/dovalid?key=&flag=true&bandwidth=${bw}&model=Android&imei=${deviceId}&time=${ts}&app=globalspeed&token=${tok}&pkg=com.cnspeedtest.globalspeed`;
-    const resp = await fetchWithTimeout(url, { method: 'GET', cache: 'no-store' }, timeoutMs, signal, fetchFn);
+    let resp;
+    try {
+      resp = await fetchWithTimeout(url, { method: 'GET', cache: 'no-store' }, timeoutMs, signal, fetchFn);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      const isTimeout = err?.name === 'AbortError';
+      throw new Error(
+        isTimeout
+          ? `连接节点 ${node.name} (${hp}) 超时`
+          : `无法直连节点 ${node.name} (${hp})：连接失败或被拦截，请重试或切换节点`
+      );
+    }
     if (!resp.ok) {
       throw new Error(`会话接口返回 HTTP ${resp.status}`);
     }

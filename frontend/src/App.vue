@@ -83,6 +83,29 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="sidebar-footer">
+        <div
+          v-if="appStore.systemInfo?.runtime_mode === 'web'"
+          class="sidebar-direct-status"
+          :title="
+            appStore.extensionReady
+              ? '浏览器直连模式 · 测速流量 100% 由浏览器直连官方节点（0 服务器流量）'
+              : '请安装并启用 Chrome / Edge 浏览器直连插件'
+          "
+        >
+          <div class="sidebar-direct-row">
+            <span class="status-dot" :class="appStore.extensionReady ? 'ok' : 'warn'"></span>
+            <span class="sidebar-direct-label">
+              {{ appStore.extensionReady ? `直连已就绪 v${appStore.extensionVersion ?? '1.0.1'}` : '未检测到插件' }}
+            </span>
+          </div>
+          <div
+            v-if="appStore.extensionReady && (appStore.userGeo?.province || appStore.userGeo?.isp)"
+            class="sidebar-direct-geo mono"
+          >
+            {{ [appStore.userGeo.province, appStore.userGeo.city, appStore.userGeo.isp].filter(Boolean).join(' ') }}
+          </div>
+        </div>
+
         <div class="theme-pills" role="group" aria-label="主题切换">
           <button
             v-for="t in themes"
@@ -100,22 +123,6 @@ onBeforeUnmount(() => {
     </aside>
 
     <main class="main-area">
-      <!-- Browser Direct Zero-Relay Banner in Web Mode -->
-      <div v-if="appStore.systemInfo?.runtime_mode === 'web'" class="executor-banner">
-        <span v-if="appStore.extensionReady">
-          <strong>浏览器直连模式</strong>（插件 v{{ appStore.extensionVersion ?? '1.0.1' }}）· 测速流量 100% 由浏览器直连官方节点，<strong>0 流量经过服务器</strong>
-          <template v-if="appStore.userGeo?.province || appStore.userGeo?.isp">
-            · 识别网络：<code class="mono">{{ [appStore.userGeo.province, appStore.userGeo.city, appStore.userGeo.isp].filter(Boolean).join(' ') }}</code>
-          </template>
-        </span>
-        <span v-else>
-          <strong>浏览器直连模式（零服务器流量）</strong> · 请安装 40 KB Chrome / Edge 直连插件，安装后刷新即可由浏览器直连全部官方节点
-        </span>
-        <span class="badge" :class="appStore.extensionReady ? 'badge-ok' : 'badge-warn'">
-          {{ appStore.extensionReady ? '直连插件已连接' : '未检测到插件' }}
-        </span>
-      </div>
-
       <div class="main-scroll">
         <SpeedTestView v-show="appStore.activeTab === 'speedtest'" />
         <NodesView v-show="appStore.activeTab === 'nodes'" />
@@ -149,5 +156,62 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   border-radius: 14px;
+}
+
+.sidebar-direct-status {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sidebar-direct-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.ok {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.status-dot.warn {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+
+.sidebar-direct-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-direct-geo {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding-left: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .sidebar-direct-status {
+    display: none;
+  }
 }
 </style>
