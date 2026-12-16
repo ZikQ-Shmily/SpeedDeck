@@ -138,6 +138,62 @@ pub fn normalize_isp(raw: &str) -> String {
     String::new()
 }
 
+pub fn parse_myip_ipip_net(text: &str) -> Option<UserGeoInfo> {
+    let trimmed = text.trim();
+    let (_, after_loc) = trimmed
+        .split_once("来自于：")
+        .or_else(|| trimmed.split_once("来自于:"))?;
+    let ip = trimmed
+        .split_once("IP：")
+        .or_else(|| trimmed.split_once("IP:"))
+        .and_then(|(_, rest)| rest.split_whitespace().next())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    let parts: Vec<&str> = after_loc.split_whitespace().collect();
+    if parts.is_empty() {
+        return None;
+    }
+
+    let (province, city, raw_isp) = if parts[0] == "中国" {
+        let p = normalize_province(parts.get(1).copied().unwrap_or(""));
+        if parts.len() == 3 && !normalize_isp(parts[2]).is_empty() {
+            (p.clone(), p, parts[2].to_string())
+        } else {
+            let c = normalize_city(parts.get(2).copied().unwrap_or(""));
+            let isp_raw = if parts.len() > 3 {
+                parts[3..].join(" ")
+            } else {
+                String::new()
+            };
+            (p, c, isp_raw)
+        }
+    } else {
+        let p = normalize_province(parts[0]);
+        let c = normalize_city(parts.get(1).copied().unwrap_or(""));
+        let isp_raw = if parts.len() > 2 {
+            parts[2..].join(" ")
+        } else {
+            String::new()
+        };
+        (p, c, isp_raw)
+    };
+
+    let isp = normalize_isp(&raw_isp);
+    if province.is_empty() && city.is_empty() && isp.is_empty() {
+        return None;
+    }
+    Some(UserGeoInfo {
+        ip,
+        province,
+        city,
+        isp,
+        raw_isp,
+        source: "myip.ipip.net".into(),
+    })
+}
+
 /// Detect the user's current public IP region & ISP via lightweight public geo endpoints.
 pub async fn detect_user_geo() -> UserGeoInfo {
     let client = match reqwest::Client::builder()
@@ -154,6 +210,17 @@ pub async fn detect_user_geo() -> UserGeoInfo {
             }
         }
     };
+
+    // 0. myip.ipip.net (CN domestic HTTPS — fast and accurate for local CN province/city/ISP)
+    if let Ok(resp) = client.get("https://myip.ipip.net/").send().await {
+        if resp.status().is_success() {
+            if let Ok(text) = resp.text().await {
+                if let Some(parsed) = parse_myip_ipip_net(&text) {
+                    return parsed;
+                }
+            }
+        }
+    }
 
     // 1. ip-api.com (fast CN province/city/ISP)
     #[derive(Deserialize)]
@@ -471,6 +538,20 @@ mod tests {
         );
         assert_eq!(normalize_isp("China Telecom CHINANET"), "电信");
         assert_eq!(normalize_isp("China Mobile CMNET"), "移动");
+    }
+
+    #[test]
+    fn parses_myip_ipip_net_formats() {
+        let g1 = parse_myip_ipip_net("当前 IP：120.87.34.8  来自于：中国 广东 韶关  联通").unwrap();
+        assert_eq!(g1.ip, "120.87.34.8");
+        assert_eq!(g1.province, "广东");
+        assert_eq!(g1.city, "韶关");
+        assert_eq!(g1.isp, "联通");
+
+        let g2 = parse_myip_ipip_net("当前 IP：1.2.3.4 来自于：中国 上海 电信").unwrap();
+        assert_eq!(g2.province, "上海");
+        assert_eq!(g2.city, "上海");
+        assert_eq!(g2.isp, "电信");
     }
 
     #[test]

@@ -118,6 +118,14 @@ export function probeExtension(timeoutMs = 700): Promise<boolean> {
   });
 }
 
+function toPlainClone<T>(value: T): T {
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    return value;
+  }
+}
+
 function callExtension<T>(
   action: string,
   payload: Record<string, unknown> = {},
@@ -139,16 +147,24 @@ function callExtension<T>(
       timer,
     });
 
-    window.postMessage(
-      {
-        source: 'speeddeck-page',
-        type: 'rpc',
-        reqId,
-        action,
-        payload,
-      },
-      '*'
-    );
+    try {
+      // Strip Vue reactive Proxies so window.postMessage structured clone never throws DataCloneError
+      const plainPayload = toPlainClone(payload);
+      window.postMessage(
+        {
+          source: 'speeddeck-page',
+          type: 'rpc',
+          reqId,
+          action,
+          payload: plainPayload,
+        },
+        '*'
+      );
+    } catch (err) {
+      clearTimeout(timer);
+      pending.delete(reqId);
+      reject(err instanceof Error ? err : new Error('无法向直连插件发送请求'));
+    }
   });
 }
 

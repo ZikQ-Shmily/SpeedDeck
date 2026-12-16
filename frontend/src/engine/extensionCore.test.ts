@@ -1,11 +1,13 @@
 // @ts-nocheck
 import { describe, expect, it } from 'vitest';
+import { reactive } from 'vue';
 import { computeSessionToken, md5Hex } from '../../../extension/md5.js';
 import {
   computeLatencyStats,
   isAllowedPublicIp,
   normalizeIsp,
   normalizeProvince,
+  parseMyIpIpipNet,
   rankAutoCandidates,
   SlidingWindowRate,
 } from '../../../extension/core.js';
@@ -81,5 +83,34 @@ describe('SpeedDeck Direct Extension Core', () => {
     expect(lat.tcp_fail_rate_pct).toBe(20);
     expect(lat.icmp_loss_pct).toBeNull();
     expect(lat.probe_method).toBe('http_rtt');
+  });
+
+  it('parses domestic myip.ipip.net responses accurately', () => {
+    const g1 = parseMyIpIpipNet('当前 IP：120.87.34.8  来自于：中国 广东 韶关  联通');
+    expect(g1).toMatchObject({
+      ip: '120.87.34.8',
+      province: '广东',
+      city: '韶关',
+      isp: '联通',
+      source: 'myip.ipip.net',
+    });
+
+    const g2 = parseMyIpIpipNet('当前 IP：1.2.3.4  来自于：中国 上海  电信');
+    expect(g2).toMatchObject({
+      province: '上海',
+      city: '上海',
+      isp: '电信',
+    });
+  });
+
+  it('strips Vue reactive Proxy wrappers so structuredClone/postMessage never fails', () => {
+    const proxyPayload = reactive({
+      candidates: [{ id: 'sd_1', ip: '112.90.72.190', port: 65499, name: '深圳联通' }],
+      config: { download_threads: 8, upload_threads: 4 },
+    });
+    expect(() => structuredClone(proxyPayload)).toThrow();
+    const plain = JSON.parse(JSON.stringify(proxyPayload));
+    expect(() => structuredClone(plain)).not.toThrow();
+    expect(plain.candidates[0].name).toBe('深圳联通');
   });
 });

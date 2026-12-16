@@ -402,66 +402,68 @@ async function fetchWithTimeout(url, init, timeoutMs, parentSignal, fetchFn = fe
   }
 }
 
+export function parseMyIpIpipNet(text) {
+  const s = String(text || '').trim();
+  const ipMatch = s.match(/IP[：:]\s*([0-9a-fA-F.:]+)/);
+  const locMatch = s.match(/来自于[：:]\s*(.+)$/);
+  if (!locMatch) return null;
+  const parts = locMatch[1].trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return null;
+
+  let province = '';
+  let city = '';
+  let rawIsp = '';
+  if (parts[0] === '中国') {
+    province = normalizeProvince(parts[1] || '');
+    if (parts.length === 3 && normalizeIsp(parts[2])) {
+      city = province;
+      rawIsp = parts[2];
+    } else {
+      city = normalizeCity(parts[2] || '');
+      rawIsp = parts.slice(3).join(' ');
+    }
+  } else {
+    province = normalizeProvince(parts[0] || '');
+    city = normalizeCity(parts[1] || '');
+    rawIsp = parts.slice(2).join(' ');
+  }
+
+  const isp = normalizeIsp(rawIsp);
+  if (!province && !city && !isp) return null;
+  return {
+    ip: ipMatch ? ipMatch[1].trim() : '',
+    province,
+    city,
+    isp,
+    raw_isp: rawIsp,
+    source: 'myip.ipip.net',
+  };
+}
+
 export async function detectUserGeo(fetchFn = fetch) {
-  // 1. ip-api.com (Chinese labels, fast and accurate for CN ISP/province)
+  // 1. myip.ipip.net (CN domestic HTTPS — bypasses split-tunnel proxies to return real local ISP)
   try {
     const resp = await fetchWithTimeout(
-      'http://ip-api.com/json/?lang=zh-CN',
+      'https://myip.ipip.net/',
       { cache: 'no-store' },
-      3500,
+      3000,
       null,
       fetchFn
     );
     if (resp.ok) {
-      const data = await resp.json();
-      if (data && (data.status === 'success' || data.query)) {
-        return {
-          ip: data.query || '',
-          province: normalizeProvince(data.regionName || ''),
-          city: normalizeCity(data.city || ''),
-          isp: normalizeIsp(data.isp || data.org || ''),
-          raw_isp: data.isp || data.org || '',
-          source: 'ip-api',
-        };
-      }
+      const parsed = parseMyIpIpipNet(await resp.text());
+      if (parsed) return parsed;
     }
   } catch {
     // try next fallback
   }
 
-  // 2. ipwho.is (HTTPS fallback)
-  try {
-    const resp = await fetchWithTimeout(
-      'https://ipwho.is/?lang=zh-CN',
-      { cache: 'no-store' },
-      3500,
-      null,
-      fetchFn
-    );
-    if (resp.ok) {
-      const data = await resp.json();
-      if (data && data.success) {
-        const rawIsp = data.connection?.isp || data.connection?.org || '';
-        return {
-          ip: data.ip || '',
-          province: normalizeProvince(data.region || ''),
-          city: normalizeCity(data.city || ''),
-          isp: normalizeIsp(rawIsp),
-          raw_isp: rawIsp,
-          source: 'ipwho.is',
-        };
-      }
-    }
-  } catch {
-    // try next fallback
-  }
-
-  // 3. cip.cc plain text fallback (CN friendly)
+  // 2. cip.cc plain text fallback (CN domestic)
   try {
     const resp = await fetchWithTimeout(
       'https://cip.cc/',
       { cache: 'no-store', headers: { Accept: 'text/plain' } },
-      3500,
+      3000,
       null,
       fetchFn
     );
@@ -496,6 +498,59 @@ export async function detectUserGeo(fetchFn = fetch) {
           isp: normalizeIsp(rawIsp),
           raw_isp: rawIsp,
           source: 'cip.cc',
+        };
+      }
+    }
+  } catch {
+    // try next fallback
+  }
+
+  // 3. ip-api.com (international fallback)
+  try {
+    const resp = await fetchWithTimeout(
+      'http://ip-api.com/json/?lang=zh-CN',
+      { cache: 'no-store' },
+      3500,
+      null,
+      fetchFn
+    );
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && (data.status === 'success' || data.query)) {
+        return {
+          ip: data.query || '',
+          province: normalizeProvince(data.regionName || ''),
+          city: normalizeCity(data.city || ''),
+          isp: normalizeIsp(data.isp || data.org || ''),
+          raw_isp: data.isp || data.org || '',
+          source: 'ip-api',
+        };
+      }
+    }
+  } catch {
+    // try next fallback
+  }
+
+  // 4. ipwho.is (HTTPS international fallback)
+  try {
+    const resp = await fetchWithTimeout(
+      'https://ipwho.is/?lang=zh-CN',
+      { cache: 'no-store' },
+      3500,
+      null,
+      fetchFn
+    );
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.success) {
+        const rawIsp = data.connection?.isp || data.connection?.org || '';
+        return {
+          ip: data.ip || '',
+          province: normalizeProvince(data.region || ''),
+          city: normalizeCity(data.city || ''),
+          isp: normalizeIsp(rawIsp),
+          raw_isp: rawIsp,
+          source: 'ipwho.is',
         };
       }
     }
