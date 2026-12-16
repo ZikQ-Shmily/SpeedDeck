@@ -354,7 +354,14 @@ function exportPng() {
 .speed-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  height: 100%;
+  min-height: 520px;
+}
+
+.speed-page .page-header {
+  margin-bottom: 0;
+  flex-shrink: 0;
 }
 
 .unit-switch {
@@ -475,9 +482,11 @@ function exportPng() {
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 310px 1fr;
-  gap: 16px;
+  grid-template-columns: 300px 1fr;
+  gap: 14px;
   align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 .gauge-panel {
@@ -485,7 +494,8 @@ function exportPng() {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
+  padding: 18px 18px;
 }
 
 .stepper {
@@ -558,24 +568,26 @@ function exportPng() {
 .metrics-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  min-height: 0;
 }
 
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .kpi-card {
-  padding: 16px 18px;
+  padding: 14px 16px;
 }
 
 .kpi-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .kpi-label {
@@ -585,7 +597,7 @@ function exportPng() {
 }
 
 .kpi-val {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -598,7 +610,7 @@ function exportPng() {
 }
 
 .kpi-sub {
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -621,9 +633,17 @@ function exportPng() {
 
 .chart-panel {
   flex: 1;
+  min-height: 175px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
 }
 
 @media (max-width: 860px) {
+  .speed-page {
+    height: auto;
+    min-height: 0;
+  }
   .dashboard-grid {
     grid-template-columns: 1fr;
   }

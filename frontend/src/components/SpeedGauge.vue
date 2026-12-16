@@ -119,7 +119,7 @@ const ticks = [0, 20, 50, 100, 250, 500, 1000];
 }
 
 .gauge-svg {
-  width: 280px;
+  width: 244px;
   max-width: 100%;
   height: auto;
   overflow: visible;
