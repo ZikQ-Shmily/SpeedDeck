@@ -2,10 +2,13 @@
 set -euo pipefail
 
 # SpeedDeck CLI one-key runner / installer for Linux and macOS.
-# Downloads the official binary from GitHub Releases, verifies SHA256 before execution,
-# caches in user-local directory (no sudo required), and forwards all arguments.
+# Downloads the official binary from Cloudflare Pages mirror or GitHub Releases,
+# verifies SHA256 before execution, caches in user-local directory (no sudo required),
+# and forwards all arguments.
 
 REPO="ZikQ-Shmily/SpeedDeck"
+DEFAULT_BASE_URL="__SPEEDDECK_ORIGIN__"
+BASE_URL="${SPEEDDECK_BASE_URL:-}"
 INSTALL_DIR="${SPEEDDECK_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/speeddeck/bin}"
 BIN_PATH="$INSTALL_DIR/speeddeck"
 VERSION_FILE="$INSTALL_DIR/.version"
@@ -32,12 +35,21 @@ while [[ $# -gt 0 ]]; do
       TARGET_VERSION="${2:?missing version}"
       shift 2
       ;;
+    --mirror)
+      BASE_URL="${2:?missing mirror base url}"
+      shift 2
+      ;;
     *)
       PASS_ARGS+=("$1")
       shift
       ;;
   esac
 done
+
+if [[ -z "$BASE_URL" && "$DEFAULT_BASE_URL" == http* ]]; then
+  BASE_URL="$DEFAULT_BASE_URL"
+fi
+BASE_URL="${BASE_URL%/}"
 
 log() {
   printf '[SpeedDeck] %s\n' "$*" >&2
@@ -88,19 +100,50 @@ sha256_file() {
   fi
 }
 
+curl_fetch() {
+  curl -fsSL --connect-timeout 12 --retry 2 --retry-delay 1 "$@"
+}
+
 resolve_version() {
   if [[ "$TARGET_VERSION" != "latest" ]]; then
     RELEASE_TAG="${TARGET_VERSION#v}"
     RELEASE_TAG="v${RELEASE_TAG}"
     return
   fi
-  local api_url="https://api.github.com/repos/${REPO}/releases/latest"
-  local tag
-  tag="$(curl -fsSL "$api_url" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+
+  local tag=""
+  if [[ -n "$BASE_URL" ]]; then
+    tag="$(curl_fetch "${BASE_URL}/dl/latest" 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+  fi
+
   if [[ -z "$tag" ]]; then
-    die "无法从 GitHub Releases 获取最新版本号，请检查网络或指定 --install-version v1.0.0"
+    tag="$(curl -fsSI --connect-timeout 12 "https://github.com/${REPO}/releases/latest" 2>/dev/null | tr -d '\r' | sed -n 's|^[Ll]ocation:.*\/releases\/tag\/\(v[^[:space:]]*\).*|\1|p' | head -n 1 || true)"
+  fi
+
+  if [[ -z "$tag" ]]; then
+    tag="$(curl_fetch "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+  fi
+
+  if [[ -z "$tag" ]]; then
+    die "无法获取最新版本号，请检查网络或指定 --install-version v1.0.0"
   fi
   RELEASE_TAG="$tag"
+}
+
+download_asset() {
+  local filename="$1"
+  local dest="$2"
+  local gh_url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/${filename}"
+
+  if [[ -n "$BASE_URL" ]]; then
+    local mirror_url="${BASE_URL}/dl/${RELEASE_TAG}/${filename}"
+    if curl_fetch "$mirror_url" -o "$dest" 2>/dev/null; then
+      return 0
+    fi
+    log "通过分发站点下载 ${filename} 失败，自动回退至 GitHub Releases..."
+  fi
+
+  curl_fetch "$gh_url" -o "$dest" || die "下载失败: ${gh_url}"
 }
 
 download_and_verify() {
@@ -108,14 +151,18 @@ download_and_verify() {
   resolve_version
   local ver_num="${RELEASE_TAG#v}"
   local asset="speeddeck_${ver_num}_${OS_NAME}_${ARCH_NAME}.tar.gz"
-  local base_url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}"
   local tmp_dir
   tmp_dir="$(mktemp -d)"
   trap 'rm -rf "$tmp_dir"' EXIT
 
-  log "检测到平台: ${OS_NAME}/${ARCH_NAME}，准备下载 ${RELEASE_TAG} (${asset})"
-  curl -fsSL "${base_url}/${asset}" -o "${tmp_dir}/${asset}" || die "下载二进制归档失败: ${base_url}/${asset}"
-  curl -fsSL "${base_url}/SHA256SUMS.txt" -o "${tmp_dir}/SHA256SUMS.txt" || die "下载 SHA256SUMS.txt 失败"
+  if [[ -n "$BASE_URL" ]]; then
+    log "检测到平台: ${OS_NAME}/${ARCH_NAME}，准备从 ${BASE_URL} 下载 ${RELEASE_TAG} (${asset})"
+  else
+    log "检测到平台: ${OS_NAME}/${ARCH_NAME}，准备下载 ${RELEASE_TAG} (${asset})"
+  fi
+
+  download_asset "$asset" "${tmp_dir}/${asset}"
+  download_asset "SHA256SUMS.txt" "${tmp_dir}/SHA256SUMS.txt"
 
   local expected actual
   expected="$(grep -E "[[:space:]]\*?${asset}\$" "${tmp_dir}/SHA256SUMS.txt" | awk '{print $1}' | head -n 1)"

@@ -2,8 +2,9 @@
 <#
 .SYNOPSIS
   SpeedDeck CLI one-key runner / installer for Windows (no admin privileges required).
-  Downloads official release archive from GitHub Releases, verifies SHA256 before execution,
-  caches in %LOCALAPPDATA%\SpeedDeck\bin, and forwards all CLI arguments.
+  Downloads official release archive from Cloudflare Pages mirror or GitHub Releases,
+  verifies SHA256 before execution, caches in %LOCALAPPDATA%\SpeedDeck\bin,
+  and forwards all CLI arguments.
 #>
 [CmdletBinding()]
 param(
@@ -11,6 +12,7 @@ param(
     [switch]$Update,
     [switch]$Uninstall,
     [string]$Version = "latest",
+    [string]$Mirror = "",
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$PassArgs
 )
@@ -19,6 +21,10 @@ $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Repo = "ZikQ-Shmily/SpeedDeck"
+$DefaultBaseUrl = "__SPEEDDECK_ORIGIN__"
+$BaseUrl = if ($Mirror) { $Mirror } elseif ($env:SPEEDDECK_BASE_URL) { $env:SPEEDDECK_BASE_URL } elseif ($DefaultBaseUrl.StartsWith("http")) { $DefaultBaseUrl } else { "" }
+$BaseUrl = $BaseUrl.TrimEnd("/")
+
 $InstallDir = if ($env:SPEEDDECK_INSTALL_DIR) { $env:SPEEDDECK_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "SpeedDeck\bin" }
 $BinPath = Join-Path $InstallDir "speeddeck.exe"
 $VersionFile = Join-Path $InstallDir ".version"
@@ -36,11 +42,35 @@ function Resolve-ReleaseTag {
         $clean = $Requested.TrimStart("v")
         return "v$clean"
     }
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "SpeedDeck-Installer" }
+    if ($BaseUrl) {
+        try {
+            $meta = Invoke-RestMethod -Uri "$BaseUrl/dl/latest" -Headers @{ "User-Agent" = "SpeedDeck-Installer" } -TimeoutSec 15
+            if ($meta.tag_name) {
+                return [string]$meta.tag_name
+            }
+        } catch {
+            Write-Warning "从分发站点获取版本号失败，回退至 GitHub API..."
+        }
+    }
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "SpeedDeck-Installer" } -TimeoutSec 15
     if (-not $release.tag_name) {
         throw "无法获取最新 Release 版本号"
     }
     return [string]$release.tag_name
+}
+
+function Download-ReleaseAsset {
+    param([string]$Tag, [string]$Filename, [string]$OutFile)
+    $ghUrl = "https://github.com/$Repo/releases/download/$Tag/$Filename"
+    if ($BaseUrl) {
+        try {
+            Invoke-WebRequest -Uri "$BaseUrl/dl/$Tag/$Filename" -OutFile $OutFile -UseBasicParsing -TimeoutSec 60
+            return
+        } catch {
+            Write-Warning "从分发站点下载 $Filename 失败，回退至 GitHub Releases..."
+        }
+    }
+    Invoke-WebRequest -Uri $ghUrl -OutFile $OutFile -UseBasicParsing -TimeoutSec 60
 }
 
 function Install-SpeedDeckCli {
@@ -52,7 +82,6 @@ function Install-SpeedDeckCli {
     $tag = Resolve-ReleaseTag -Requested $Version
     $verNum = $tag.TrimStart("v")
     $asset = "speeddeck_${verNum}_windows_amd64.zip"
-    $baseUrl = "https://github.com/$Repo/releases/download/$tag"
 
     $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("speeddeck_" + [Guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $tmpDir | Out-Null
@@ -61,9 +90,13 @@ function Install-SpeedDeckCli {
         $zipPath = Join-Path $tmpDir $asset
         $sumsPath = Join-Path $tmpDir "SHA256SUMS.txt"
 
-        Write-Host "[SpeedDeck] 正在下载 $tag ($asset)..."
-        Invoke-WebRequest -Uri "$baseUrl/$asset" -OutFile $zipPath -UseBasicParsing
-        Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS.txt" -OutFile $sumsPath -UseBasicParsing
+        if ($BaseUrl) {
+            Write-Host "[SpeedDeck] 正在从 $BaseUrl 下载 $tag ($asset)..."
+        } else {
+            Write-Host "[SpeedDeck] 正在下载 $tag ($asset)..."
+        }
+        Download-ReleaseAsset -Tag $tag -Filename $asset -OutFile $zipPath
+        Download-ReleaseAsset -Tag $tag -Filename "SHA256SUMS.txt" -OutFile $sumsPath
 
         $expected = $null
         foreach ($line in Get-Content $sumsPath) {

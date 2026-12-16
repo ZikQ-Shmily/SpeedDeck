@@ -232,18 +232,36 @@ export const api = {
       }
     }
 
-    const directResp = await fetch(OFFICIAL_NODE_URL, { cache: 'no-store' });
-    if (!directResp.ok) {
-      throw new Error(`从官方源更新节点库失败 (HTTP ${directResp.status})`);
+    // Prefer same-origin Cloudflare Pages distributor (/dl/nodes.json) so mainland China
+    // users can refresh the official node catalog without requiring direct GitHub access.
+    let raw: Array<Record<string, unknown>> | null = null;
+    try {
+      const mirrorResp = await fetch('/dl/nodes.json', { cache: 'no-store' });
+      if (mirrorResp.ok) {
+        const parsed = await mirrorResp.json();
+        if (Array.isArray(parsed) && parsed.length > 20) {
+          raw = parsed as Array<Record<string, unknown>>;
+        }
+      }
+    } catch {
+      // fall back to direct GitHub Raw fetch
     }
-    const raw = (await directResp.json()) as Array<Record<string, unknown>>;
+
+    if (!raw) {
+      const directResp = await fetch(OFFICIAL_NODE_URL, { cache: 'no-store' });
+      if (!directResp.ok) {
+        throw new Error(`从官方源更新节点库失败 (HTTP ${directResp.status})`);
+      }
+      raw = (await directResp.json()) as Array<Record<string, unknown>>;
+    }
+
     const normalized = await normalizeStaticNodes(raw, 'online');
     writeLocalJson(LS_NODES_CACHE, normalized);
     return {
       updated: true,
       not_modified: false,
       total_nodes: normalized.nodes.length,
-      message: `已从官方源直接更新 ${normalized.nodes.length} 个节点`,
+      message: `已从官方源更新 ${normalized.nodes.length} 个节点`,
       meta: normalized.meta,
     };
   },

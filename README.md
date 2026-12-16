@@ -109,6 +109,16 @@ $ speeddeck --province 广东 --city 广州 --isp 联通 --duration 4 --warmup 1
 
 ### Linux / macOS 一键运行
 
+**方式 A（推荐，国内直连免访问 GitHub — 使用你部署好的 Cloudflare Pages 域名）**：
+
+```bash
+bash <(curl -fsSL https://<你的CF域名>/install.sh)
+```
+
+> 通过 Pages Functions 严格白名单分发本项目的官方 Release 归档、SHA256 校验清单与官方节点表，国内宽带与服务器无需代理即可高速下载并完成 SHA256 完整性校验。
+
+**方式 B（直接从 GitHub Raw 运行）**：
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install.sh)
 ```
@@ -117,17 +127,21 @@ bash <(curl -fsSL https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/s
 
 ```bash
 # 按省份/城市/运营商测速
-bash <(curl -fsSL https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install.sh) --province 广东 --city 广州 --isp 联通
+bash <(curl -fsSL https://<你的CF域名>/install.sh) --province 广东 --city 广州 --isp 联通
 
 # 仅安装到本地缓存 / 更新 / 卸载
-bash <(curl -fsSL https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install.sh) --install-only
-bash <(curl -fsSL https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install.sh) --update
-bash <(curl -fsSL https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install.sh) --uninstall
+bash <(curl -fsSL https://<你的CF域名>/install.sh) --install-only
+bash <(curl -fsSL https://<你的CF域名>/install.sh) --update
+bash <(curl -fsSL https://<你的CF域名>/install.sh) --uninstall
 ```
 
 ### Windows PowerShell 一键运行
 
 ```powershell
+# 国内直连推荐（替换为你的 Cloudflare Pages 域名）
+irm https://<你的CF域名>/install.ps1 | iex
+
+# 或直接从 GitHub Raw 运行
 irm https://raw.githubusercontent.com/ZikQ-Shmily/SpeedDeck/main/scripts/install.ps1 | iex
 ```
 

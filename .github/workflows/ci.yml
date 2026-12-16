@@ -29,11 +29,16 @@ jobs:
       - run: npm --prefix frontend run typecheck
       - run: npm --prefix frontend run test
       - run: npm --prefix frontend run build
-      - name: Verify Cloudflare Pages static assets
+      - name: Verify Cloudflare Pages static assets & distributor functions
         run: |
           test -f frontend/dist/index.html
           test -f frontend/dist/nodes.json
           test -f frontend/dist/extension/speeddeck-extension.zip
+          test -f frontend/dist/scripts/install.sh
+          test -f frontend/dist/scripts/install.ps1
+          test -f functions/install.sh.js
+          test -f functions/install.ps1.js
+          test -f "functions/dl/[[path]].js"
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
