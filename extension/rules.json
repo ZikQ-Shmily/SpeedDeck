@@ -35,7 +35,8 @@
       ]
     },
     "condition": {
-      "urlFilter": "/speed/",
+      "urlFilter": "|http://*/speed/",
+      "excludedRequestDomains": ["localhost", "127.0.0.1"],
       "resourceTypes": ["xmlhttprequest", "other"]
     }
   }

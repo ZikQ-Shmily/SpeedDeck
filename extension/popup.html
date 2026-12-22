@@ -5,7 +5,7 @@
     <title>SpeedDeck 浏览器直连插件</title>
     <style>
       body {
-        width: 300px;
+        width: 312px;
         margin: 0;
         padding: 16px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
@@ -19,8 +19,8 @@
         margin-bottom: 12px;
       }
       .head img {
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
         border-radius: 8px;
       }
       .title {
@@ -55,6 +55,36 @@
         font-size: 11.5px;
         color: #94a3b8;
       }
+      .cta {
+        display: block;
+        margin-top: 12px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #0284c7, #0ea5e9);
+        color: #ffffff;
+        text-align: center;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .cta:hover {
+        filter: brightness(1.08);
+      }
+      .footer {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: #64748b;
+      }
+      .footer a {
+        color: #94a3b8;
+        text-decoration: none;
+      }
+      .footer a:hover {
+        color: #e2e8f0;
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>
@@ -66,11 +96,18 @@
       </div>
     </div>
     <div class="card">
-      <div class="pill">● 已就绪 · 0 服务器流量</div>
+      <div class="pill">● 已就绪 · 零服务器流量</div>
       <div>
-        打开任意部署的 SpeedDeck 网页即可自动接管测速，全部下载/上传/延迟流量由当前浏览器直连官方节点。
+        打开 SpeedDeck 测速台即可自动启用浏览器直连测速，全部下载、上传与延迟流量均直接连接官方公网节点。
       </div>
       <div class="meta" id="stats">正在加载官方节点白名单...</div>
+      <a class="cta" href="https://speeddeck.chaji.de" target="_blank" rel="noopener noreferrer">
+        打开 SpeedDeck 测速台 →
+      </a>
+    </div>
+    <div class="footer">
+      <a href="https://speeddeck.chaji.de/privacy.html" target="_blank" rel="noopener noreferrer">隐私政策</a>
+      <a href="https://github.com/ZikQ-Shmily/SpeedDeck" target="_blank" rel="noopener noreferrer">GitHub 开源仓库</a>
     </div>
     <script src="popup.js"></script>
   </body>

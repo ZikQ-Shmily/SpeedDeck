@@ -1,16 +1,17 @@
 {
   "manifest_version": 3,
   "name": "SpeedDeck 测速台 · 浏览器直连插件",
-  "short_name": "SpeedDeck Direct",
+  "short_name": "SpeedDeck",
   "version": "1.0.2",
-  "description": "由浏览器直接连接 SpeedDeck 官方测速节点并自动优选节点，测速流量 0 经过公网 Web 服务器。",
+  "description": "由浏览器直接连接 SpeedDeck 官方测速节点并自动优选节点，测速流量零经过服务器。",
+  "homepage_url": "https://speeddeck.chaji.de",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "SpeedDeck 浏览器直连插件",
+    "default_title": "SpeedDeck 测速台 · 浏览器直连插件",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -19,15 +20,15 @@
     }
   },
   "permissions": [
-    "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "http://*/*",
-    "https://raw.githubusercontent.com/*",
-    "https://ipwho.is/*",
+    "https://speeddeck.chaji.de/*",
+    "https://raw.githubusercontent.com/ZikQ-Shmily/speedtaier-ios/*",
+    "https://myip.ipip.net/*",
     "https://cip.cc/*",
-    "https://myip.ipip.net/*"
+    "https://ipwho.is/*"
   ],
   "declarative_net_request": {
     "rule_resources": [
@@ -44,7 +45,11 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": [
+        "https://speeddeck.chaji.de/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
       "js": ["content.js"],
       "run_at": "document_start"
     }

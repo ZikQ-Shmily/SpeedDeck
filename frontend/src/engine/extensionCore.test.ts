@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { reactive } from 'vue';
 import { computeSessionToken, md5Hex } from '../../../extension/md5.js';
@@ -118,5 +120,20 @@ describe('SpeedDeck Direct Extension Core', () => {
     const plain = JSON.parse(JSON.stringify(proxyPayload));
     expect(() => structuredClone(plain)).not.toThrow();
     expect(plain.candidates[0].name).toBe('深圳联通');
+  });
+
+  it('keeps Chrome Web Store manifest & DNR rules strictly scoped', () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(process.cwd(), '../extension/manifest.json'), 'utf8')
+    );
+    const rules = JSON.parse(
+      readFileSync(resolve(process.cwd(), '../extension/rules.json'), 'utf8')
+    );
+    expect(manifest.manifest_version).toBe(3);
+    expect(manifest.short_name.length).toBeLessThanOrEqual(12);
+    expect(manifest.permissions).toEqual(['declarativeNetRequestWithHostAccess']);
+    expect(manifest.content_scripts[0].matches).not.toContain('<all_urls>');
+    expect(manifest.content_scripts[0].matches).toContain('https://speeddeck.chaji.de/*');
+    expect(rules[0].condition.urlFilter).toBe('|http://*/speed/');
   });
 });

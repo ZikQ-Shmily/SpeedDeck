@@ -184,6 +184,18 @@ async function openExternal(url: string) {
           <li>所有测速记录仅保存在本地（桌面端与 CLI 使用本地 SQLite，网页版使用浏览器 localStorage），绝不向第三方上报测速日志。</li>
           <li>导出测速图片、CSV 与 JSON 时默认隐藏敏感 IP 信息。</li>
           <li>本项目为独立开源工具，与任何官方测速机构无隶属、授权或背书关系。</li>
+          <li>
+            完整隐私说明请查看
+            <a
+              href="https://speeddeck.chaji.de/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click.prevent="openExternal('https://speeddeck.chaji.de/privacy.html')"
+            >
+              隐私政策（Privacy Policy）
+            </a>
+            。
+          </li>
         </ul>
       </div>
 

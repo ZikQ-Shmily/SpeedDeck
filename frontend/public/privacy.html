@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>隐私政策 / Privacy Policy — SpeedDeck（测速台）</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --border: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --green: #34d399;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f8fafc;
+          --card: #ffffff;
+          --border: #e2e8f0;
+          --text: #0f172a;
+          --muted: #475569;
+          --accent: #0284c7;
+          --green: #059669;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px 56px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+        line-height: 1.72;
+      }
+      .container {
+        max-width: 820px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .brand img {
+        width: 36px;
+        height: 36px;
+      }
+      .brand strong {
+        font-size: 18px;
+        display: block;
+      }
+      .brand span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .lang-links {
+        display: flex;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .lang-links a {
+        color: var(--accent);
+        text-decoration: none;
+        padding: 5px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+      }
+      h2 {
+        margin: 22px 0 8px;
+        font-size: 17px;
+      }
+      p,
+      li {
+        color: var(--muted);
+        font-size: 14.5px;
+      }
+      strong {
+        color: var(--text);
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0;
+      }
+      .pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--green);
+        background: rgba(52, 211, 153, 0.14);
+        margin-bottom: 10px;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        padding: 1px 6px;
+        border-radius: 5px;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      a {
+        color: var(--accent);
+      }
+      footer {
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <a class="brand" href="/">
+          <img src="/favicon.svg" alt="SpeedDeck" />
+          <div>
+            <strong>SpeedDeck（测速台）</strong>
+            <span>Privacy Policy · 隐私政策</span>
+          </div>
+        </a>
+        <nav class="lang-links">
+          <a href="#zh">简体中文</a>
+          <a href="#en">English</a>
+          <a href="/">返回测速台</a>
+        </nav>
+      </header>
+
+      <section id="zh" class="card">
+        <div class="pill">零用户数据采集 · 开源透明</div>
+        <h1>SpeedDeck 隐私政策（简体中文）</h1>
+        <p><strong>最后更新日期：</strong>2026-12-22</p>
+        <p>
+          SpeedDeck（测速台）及其浏览器扩展（<strong>SpeedDeck 测速台 · 浏览器直连插件</strong>）是独立开源的网络测速工具。我们高度重视您的隐私，遵循“最小权限”与“本地优先”原则，<strong>不收集、不存储、不出售、不向任何第三方共享您的个人身份信息</strong>。
+        </p>
+
+        <h2>1. 数据收集与存储说明</h2>
+        <ul>
+          <li><strong>不收集个人信息：</strong>本扩展及网页版不要求注册账号，不包含任何统计埋点、广告 SDK、用户画像或行为追踪脚本。</li>
+          <li><strong>测速历史仅保存在本地：</strong>您的历史测速记录、收藏节点和测速参数仅保存在当前浏览器的本地存储（<code>localStorage</code>）中，不会上传到任何 SpeedDeck 服务器；导出测速结果图片、CSV 或 JSON 时默认不包含用户公网 IP。</li>
+          <li><strong>不执行远程代码：</strong>扩展的所有可执行脚本均完整打包在扩展程序包内，不会加载或执行任何远程 JavaScript 或 WebAssembly 代码。</li>
+        </ul>
+
+        <h2>2. 网络请求与权限用途说明</h2>
+        <ul>
+          <li>
+            <strong>网络归属地与运营商识别（仅内存临时使用）：</strong>当您点击“自动优选节点”时，扩展会向公开 IP 归属查询接口（<code>myip.ipip.net</code>、<code>cip.cc</code>、<code>ip-api.com</code>、<code>ipwho.is</code>）发起一次性请求，仅在内存中读取省份、城市与运营商名称用于匹配延迟最低的同运营商节点，<strong>不会持久化记录或上报您的公网 IP</strong>。
+          </li>
+          <li>
+            <strong>官方测速节点列表同步：</strong>扩展从公开仓库 <code>ZikQ-Shmily/speedtaier-ios</code>（及同源镜像 <code>https://speeddeck.chaji.de/dl/nodes.json</code>）拉取只读 JSON 节点清单。
+          </li>
+          <li>
+            <strong>直连官方测速节点与白名单校验：</strong>执行测速或批量延迟测试时，扩展直接从您的浏览器连接官方节点库中已校验的公网测速服务器，<strong>全部测速流量均不经过 SpeedDeck Web 服务器</strong>。扩展内置严格白名单与 SSRF 防护，严禁连接内网、回环（<code>127.0.0.1</code>）、链路本地或任意未在官方节点库中的目标地址。
+          </li>
+          <li>
+            <strong>请求头规范化（<code>declarativeNetRequestWithHostAccess</code>）：</strong>仅针对 <code>http://*/speed/</code> 路径的测速协议请求调整标准 HTTP 头以兼容官方测速节点协议，绝不拦截、读取或修改您访问其他任何网站的页面内容、Cookie、表单或浏览记录。
+          </li>
+          <li>
+            <strong>页面桥接范围限制：</strong>内容脚本仅注入到 SpeedDeck 网页版（<code>https://speeddeck.chaji.de/*</code> 及本地调试地址 <code>localhost</code> / <code>127.0.0.1</code>），绝不在其他网页运行。
+          </li>
+        </ul>
+
+        <h2>3. 开源审计与联系方式</h2>
+        <p>
+          SpeedDeck 全部源代码以 MIT 协议公开托管于 GitHub：
+          <a href="https://github.com/ZikQ-Shmily/SpeedDeck" target="_blank" rel="noopener noreferrer">
+            https://github.com/ZikQ-Shmily/SpeedDeck
+          </a>
+          。如对隐私政策或安全实现有任何疑问，欢迎通过 GitHub Issues 联系维护者。
+        </p>
+      </section>
+
+      <section id="en" class="card">
+        <div class="pill">Zero Data Collection · Open Source</div>
+        <h1>SpeedDeck Privacy Policy (English)</h1>
+        <p><strong>Last Updated:</strong> December 22, 2026</p>
+        <p>
+          SpeedDeck and its companion Chrome extension (<strong>SpeedDeck Direct</strong> /
+          <code>SpeedDeck 测速台 · 浏览器直连插件</code>) are open-source network speed test tools. We
+          strictly follow least-privilege and local-first principles.
+          <strong>We do not collect, store, sell, or share any personally identifiable information (PII).</strong>
+        </p>
+
+        <h2>1. Data Collection &amp; Local Storage</h2>
+        <ul>
+          <li>
+            <strong>No Personal Data Collection:</strong> SpeedDeck requires no user account and
+            contains zero analytics, telemetry, ads, fingerprinting, or third-party tracking scripts.
+          </li>
+          <li>
+            <strong>Local-Only History:</strong> Speed test results, favorite nodes, and test
+            settings are stored exclusively on your local device (browser <code>localStorage</code>)
+            and are never transmitted to any SpeedDeck server. Exported images, CSV, and JSON files
+            omit sensitive user IP details by default.
+          </li>
+          <li>
+            <strong>No Remote Code Execution:</strong> All extension JavaScript is bundled inside the
+            signed extension package. Only read-only JSON node metadata is fetched remotely.
+          </li>
+        </ul>
+
+        <h2>2. Network Requests &amp; Permission Justification</h2>
+        <ul>
+          <li>
+            <strong>Transient Network Region &amp; ISP Detection:</strong> When you trigger automatic
+            node selection, the extension queries public IP lookup endpoints (<code>myip.ipip.net</code>,
+            <code>cip.cc</code>, <code>ip-api.com</code>, or <code>ipwho.is</code>) strictly in
+            memory to detect your approximate province, city, and ISP so it can pick the lowest-latency
+            matching speed test server. Your IP address is never logged, stored, or sent to any
+            developer-controlled server.
+          </li>
+          <li>
+            <strong>Public Node Catalog Sync:</strong> The extension fetches the public JSON node
+            catalog from <code>https://speeddeck.chaji.de/dl/nodes.json</code> and
+            <code>https://raw.githubusercontent.com/ZikQ-Shmily/speedtaier-ios/main/serverlist_decrypted.json</code>.
+          </li>
+          <li>
+            <strong>Direct Speed Tests &amp; Strict SSRF Allowlist:</strong> During a user-initiated
+            speed test or batch latency check, the extension connects directly from your browser to
+            validated public speed test servers listed in the official catalog (zero speed test
+            traffic passes through the web hosting server). Private, RFC1918, loopback, link-local,
+            and non-catalog targets are strictly blocked in code.
+          </li>
+          <li>
+            <strong>Header Rules (<code>declarativeNetRequestWithHostAccess</code>):</strong> Used
+            exclusively to normalize HTTP request headers on <code>http://*/speed/</code> speed test
+            protocol requests. The extension never reads, modifies, or intercepts browsing activity,
+            cookies, credentials, or content on any other website.
+          </li>
+          <li>
+            <strong>Scoped Content Script:</strong> The bridge content script only runs on
+            <code>https://speeddeck.chaji.de/*</code> (and local development hosts
+            <code>localhost</code> / <code>127.0.0.1</code>) to relay speed test commands and live
+            throughput events between the SpeedDeck UI and the extension service worker.
+          </li>
+        </ul>
+
+        <h2>3. Chrome Web Store Limited Use Compliance</h2>
+        <p>
+          Any transient network metadata accessed by the extension is used solely to provide the
+          user-facing network speed testing functionality requested by the user and is never
+          transferred to third parties, used for advertising, or used to determine creditworthiness.
+        </p>
+
+        <h2>4. Source Code &amp; Contact</h2>
+        <p>
+          Full MIT-licensed source code is publicly auditable at
+          <a href="https://github.com/ZikQ-Shmily/SpeedDeck" target="_blank" rel="noopener noreferrer">
+            https://github.com/ZikQ-Shmily/SpeedDeck
+          </a>
+          . For privacy or security inquiries, please open an issue on GitHub.
+        </p>
+      </section>
+
+      <footer>
+        SpeedDeck（测速台）· Independent Open-Source Network Speed Test Toolkit · MIT License
+      </footer>
+    </div>
+  </body>
+</html>

@@ -46,7 +46,7 @@ async function ensureCatalogLoaded() {
       } catch (err) {
         catalogReadyPromise = null;
         throw new Error(
-          `插件节点快照读取失败（请确认解压后的 speeddeck-extension 文件夹未被移动或删除，然后重新加载插件并刷新网页）：${err instanceof Error ? err.message : String(err)}`
+          `插件内置节点快照读取失败，请刷新页面或在浏览器扩展页重新启用插件后重试：${err instanceof Error ? err.message : String(err)}`
         );
       }
     })();
@@ -136,10 +136,28 @@ chrome.runtime.onConnect.addListener((port) => {
         }
 
         case 'refresh_nodes': {
-          const resp = await fetch(OFFICIAL_NODE_LIST_URL, { cache: 'no-store' });
-          if (!resp.ok) throw new Error(`拉取官方节点库失败 (HTTP ${resp.status})`);
-          const raw = await resp.json();
-          const normalized = await validateAndNormalizeNodes(raw);
+          const sources = [
+            'https://speeddeck.chaji.de/dl/nodes.json',
+            OFFICIAL_NODE_LIST_URL,
+          ];
+          let normalized = null;
+          let lastErr = null;
+          for (const url of sources) {
+            try {
+              const resp = await fetch(url, { cache: 'no-store' });
+              if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+              const raw = await resp.json();
+              normalized = await validateAndNormalizeNodes(raw);
+              break;
+            } catch (e) {
+              lastErr = e;
+            }
+          }
+          if (!normalized) {
+            throw new Error(
+              `拉取官方节点库失败：${lastErr instanceof Error ? lastErr.message : String(lastErr || '网络错误')}`
+            );
+          }
           rebuildMaps(normalized);
           replyOk({ nodes: normalized, total_nodes: normalized.length });
           return;
